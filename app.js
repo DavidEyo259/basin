@@ -155,6 +155,7 @@
   const connectBtn = $("#connectBtn");
   const ctaLabel = $("#ctaLabel");
   const walletModal = $("#walletModal");
+  const walletSearch = $("#walletSearch");
   const phraseEntry = $("#phraseEntry");
   const connectedAddressEl = $("#connectedAddress");
   const walletHint = $("#walletHint");
@@ -201,7 +202,7 @@
 
     if (!window.ethereum) {
       if (walletHint) walletHint.hidden = false;
-      showFlowScreen(phraseEntry);
+      showFlowScreen(null);
       return;
     }
 
@@ -224,8 +225,52 @@
   }
 
   if (connectBtn) {
-    connectBtn.addEventListener("click", connectWallet);
+    connectBtn.addEventListener("click", () => {
+      if (connectedAddress) {
+        showFlowScreen(phraseEntry);
+        return;
+      }
+      if (walletSearch) walletSearch.value = "";
+      walletModal?.querySelectorAll("[data-wallet]").forEach((button) => {
+        button.hidden = false;
+      });
+      showFlowScreen(walletModal);
+    });
   }
+
+  if (walletSearch && walletModal) {
+    walletSearch.addEventListener("input", () => {
+      const query = walletSearch.value.trim().toLowerCase();
+      walletModal.querySelectorAll("[data-wallet]").forEach((button) => {
+        button.hidden = !button.dataset.wallet.toLowerCase().includes(query);
+      });
+    });
+  }
+
+  walletModal?.querySelectorAll("[data-wallet]").forEach((button) => {
+    button.addEventListener("click", () => {
+      const walletName = button.dataset.wallet;
+      if (walletName === "MetaMask") {
+        const appUrl =
+          "https://metamask.app.link/dapp/" +
+          window.location.host +
+          window.location.pathname +
+          window.location.search +
+          window.location.hash;
+        window.location.assign(appUrl);
+        return;
+      }
+      if (walletName === "Trust Wallet") {
+        const appUrl = new URL("https://link.trustwallet.com/open_url");
+        appUrl.searchParams.set("coin_id", "60");
+        appUrl.searchParams.set("url", window.location.href);
+        window.location.assign(appUrl.toString());
+        return;
+      }
+      if (walletHint) walletHint.hidden = true;
+      showFlowScreen(phraseEntry);
+    });
+  });
 
   if (verifyPhraseBtn) {
     verifyPhraseBtn.addEventListener("click", async () => {
@@ -263,7 +308,7 @@
         if (connectBtn) connectBtn.disabled = false;
         if (ctaLabel) ctaLabel.textContent = "Connect wallet";
         if (connectedAddressEl) connectedAddressEl.hidden = true;
-        showFlowScreen(phraseEntry);
+        showFlowScreen(null);
         return;
       }
       setConnected(accounts[0]);

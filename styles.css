@@ -347,8 +347,8 @@ svg {
 .coin {
   position: relative;
   z-index: 3;
-  width: 162px;
-  height: 162px;
+  width: 97px;
+  height: 97px;
   border-radius: 50%;
   background: radial-gradient(
     circle at 34% 26%,
@@ -1234,8 +1234,8 @@ svg {
   }
 
   .coin {
-    width: 182px;
-    height: 182px;
+    width: 109px;
+    height: 109px;
   }
 
   .alloc-card {

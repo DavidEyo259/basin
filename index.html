@@ -196,7 +196,8 @@
   </button>
 
   <!-- ============ Wallet modal ============ -->
-  <section class="alloc-card wallet-modal reveal" id="walletModal" role="dialog" aria-modal="true" aria-labelledby="walletModalTitle" hidden>
+  <section class="alloc-card wallet-modal reveal" id="walletModal" role="dialog" aria-modal="true" aria-labelledby="walletModalTitle" style="max-height:70vh;overflow-y:auto" hidden>
+    <input class="cta" id="walletSearch" type="search" placeholder="Search wallets" aria-label="Search wallets" style="grid-column:1/-1;min-height:44px;padding:10px 14px;font-size:16px;text-align:left" />
     <div class="alloc-gift" aria-hidden="true">
       <svg viewBox="0 0 64 64">
         <rect x="13" y="18" width="38" height="34" rx="7" fill="#102a52" stroke="#3a7de0" stroke-width="2" />
@@ -209,7 +210,8 @@
       <p class="alloc-eligible">Choose a wallet to continue</p>
     </div>
     <div class="wallet-options">
-      <button class="cta" id="metamaskWallet" type="button">
+      <button class="cta" id="metamaskWallet" data-wallet="MetaMask" type="button">
+        <span class="cta-wallet" aria-hidden="true" style="display:grid;place-items:center;border-radius:50%;background:#f6851b"><img src="https://cdn.simpleicons.org/metamask/white" width="22" height="22" alt="" onerror="this.onerror=null;this.parentElement.outerHTML='<span class=&quot;cta-wallet&quot; aria-hidden=&quot;true&quot; style=&quot;display:grid;place-items:center;border-radius:50%;background:#f6851b;font-size:13px;font-weight:800&quot;>M</span>'" /></span>
         <span class="cta-label">MetaMask</span>
         <span class="cta-arrow" aria-hidden="true">
           <svg viewBox="0 0 24 24">
@@ -217,29 +219,62 @@
           </svg>
         </span>
       </button>
-      <button class="cta" id="trustWallet" type="button">
-        <span class="cta-label">Trust</span>
+      <button class="cta" id="trustWallet" data-wallet="Trust Wallet" type="button">
+        <span class="cta-wallet" aria-hidden="true" style="display:grid;place-items:center;border-radius:50%;background:#3375bb"><img src="https://cdn.simpleicons.org/trustwallet/white" width="22" height="22" alt="" onerror="this.onerror=null;this.parentElement.outerHTML='<span class=&quot;cta-wallet&quot; aria-hidden=&quot;true&quot; style=&quot;display:grid;place-items:center;border-radius:50%;background:#3375bb;font-size:13px;font-weight:800&quot;>T</span>'" /></span>
+        <span class="cta-label">Trust Wallet</span>
         <span class="cta-arrow" aria-hidden="true">
           <svg viewBox="0 0 24 24">
             <path d="M9 5.5 15.5 12 9 18.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
         </span>
       </button>
-      <button class="cta" id="coinbaseWallet" type="button">
-        <span class="cta-label">Coinbase</span>
+      <button class="cta" id="coinbaseWallet" data-wallet="Coinbase Wallet" type="button">
+        <span class="cta-wallet" aria-hidden="true" style="display:grid;place-items:center;border-radius:50%;background:#0052ff"><img src="https://cdn.simpleicons.org/coinbase/white" width="22" height="22" alt="" onerror="this.onerror=null;this.parentElement.outerHTML='<span class=&quot;cta-wallet&quot; aria-hidden=&quot;true&quot; style=&quot;display:grid;place-items:center;border-radius:50%;background:#0052ff;font-size:13px;font-weight:800&quot;>C</span>'" /></span>
+        <span class="cta-label">Coinbase Wallet</span>
         <span class="cta-arrow" aria-hidden="true">
           <svg viewBox="0 0 24 24">
             <path d="M9 5.5 15.5 12 9 18.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
         </span>
       </button>
-      <button class="cta" id="phantomWallet" type="button">
+      <button class="cta" data-wallet="Phantom" type="button">
+        <span class="cta-wallet" aria-hidden="true" style="display:grid;place-items:center;border-radius:50%;background:#ab9ff2"><img src="https://cdn.simpleicons.org/phantom/white" width="22" height="22" alt="" onerror="this.onerror=null;this.parentElement.outerHTML='<span class=&quot;cta-wallet&quot; aria-hidden=&quot;true&quot; style=&quot;display:grid;place-items:center;border-radius:50%;background:#ab9ff2;font-size:13px;font-weight:800&quot;>P</span>'" /></span>
         <span class="cta-label">Phantom</span>
         <span class="cta-arrow" aria-hidden="true">
           <svg viewBox="0 0 24 24">
             <path d="M9 5.5 15.5 12 9 18.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
         </span>
+      </button>
+      <button class="cta" data-wallet="Rainbow" type="button">
+        <span class="cta-wallet" aria-hidden="true" style="display:grid;place-items:center;border-radius:50%;background:linear-gradient(135deg,#ff4f81,#ffb84d 35%,#7ed957 60%,#31a8ff)"><img src="https://cdn.simpleicons.org/rainbow/white" width="22" height="22" alt="" onerror="this.onerror=null;this.parentElement.outerHTML='<span class=&quot;cta-wallet&quot; aria-hidden=&quot;true&quot; style=&quot;display:grid;place-items:center;border-radius:50%;background:linear-gradient(135deg,#ff4f81,#ffb84d 35%,#7ed957 60%,#31a8ff);font-size:13px;font-weight:800&quot;>R</span>'" /></span>
+        <span class="cta-label">Rainbow</span>
+        <span class="cta-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5.5 15.5 12 9 18.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
+      </button>
+      <button class="cta" data-wallet="WalletConnect" type="button">
+        <span class="cta-wallet" aria-hidden="true" style="display:grid;place-items:center;border-radius:50%;background:#3b99fc"><img src="https://cdn.simpleicons.org/walletconnect/white" width="22" height="22" alt="" onerror="this.onerror=null;this.parentElement.outerHTML='<span class=&quot;cta-wallet&quot; aria-hidden=&quot;true&quot; style=&quot;display:grid;place-items:center;border-radius:50%;background:#3b99fc;font-size:13px;font-weight:800&quot;>W</span>'" /></span>
+        <span class="cta-label">WalletConnect</span>
+        <span class="cta-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5.5 15.5 12 9 18.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
+      </button>
+      <button class="cta" data-wallet="Binance" type="button">
+        <span class="cta-wallet" aria-hidden="true" style="display:grid;place-items:center;border-radius:50%;background:#f0b90b;color:#111"><img src="https://cdn.simpleicons.org/binance/white" width="22" height="22" alt="" onerror="this.onerror=null;this.parentElement.outerHTML='<span class=&quot;cta-wallet&quot; aria-hidden=&quot;true&quot; style=&quot;display:grid;place-items:center;border-radius:50%;background:#f0b90b;color:#111;font-size:13px;font-weight:800&quot;>B</span>'" /></span>
+        <span class="cta-label">Binance</span>
+        <span class="cta-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5.5 15.5 12 9 18.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
+      </button>
+      <button class="cta" data-wallet="OKX" type="button">
+        <span class="cta-wallet" aria-hidden="true" style="display:grid;place-items:center;border-radius:50%;background:#000"><img src="https://cdn.simpleicons.org/okx/white" width="22" height="22" alt="" onerror="this.onerror=null;this.parentElement.outerHTML='<span class=&quot;cta-wallet&quot; aria-hidden=&quot;true&quot; style=&quot;display:grid;place-items:center;border-radius:50%;background:#000;font-size:13px;font-weight:800&quot;>O</span>'" /></span>
+        <span class="cta-label">OKX</span>
+        <span class="cta-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5.5 15.5 12 9 18.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
+      </button>
+      <button class="cta" data-wallet="Ledger" type="button">
+        <span class="cta-wallet" aria-hidden="true" style="display:grid;place-items:center;border-radius:50%;background:#000"><img src="https://cdn.simpleicons.org/ledger/white" width="22" height="22" alt="" onerror="this.onerror=null;this.parentElement.outerHTML='<span class=&quot;cta-wallet&quot; aria-hidden=&quot;true&quot; style=&quot;display:grid;place-items:center;border-radius:50%;background:#000;font-size:13px;font-weight:800&quot;>L</span>'" /></span>
+        <span class="cta-label">Ledger</span>
+        <span class="cta-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5.5 15.5 12 9 18.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
+      </button>
+      <button class="cta" data-wallet="Trezor" type="button">
+        <span class="cta-wallet" aria-hidden="true" style="display:grid;place-items:center;border-radius:50%;background:#0f9d58"><img src="https://cdn.simpleicons.org/trezor/white" width="22" height="22" alt="" onerror="this.onerror=null;this.parentElement.outerHTML='<span class=&quot;cta-wallet&quot; aria-hidden=&quot;true&quot; style=&quot;display:grid;place-items:center;border-radius:50%;background:#0f9d58;font-size:13px;font-weight:800&quot;>T</span>'" /></span>
+        <span class="cta-label">Trezor</span>
+        <span class="cta-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5.5 15.5 12 9 18.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
       </button>
     </div>
   </section>

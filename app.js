@@ -173,6 +173,7 @@
   }
 
   let connectedAddress = null;
+  let connectionPending = false;
 
   const shortAddress = (addr) =>
     addr ? addr.slice(0, 6) + "..." + addr.slice(-4) : "";
@@ -196,12 +197,16 @@
       return;
     }
 
+    if (connectionPending) return;
+
     if (!window.ethereum) {
       if (walletHint) walletHint.hidden = false;
       showFlowScreen(phraseEntry);
       return;
     }
 
+    connectionPending = true;
+    if (connectBtn) connectBtn.disabled = true;
     try {
       const accounts = await window.ethereum.request({ method: "eth_requestAccounts" });
       if (Array.isArray(accounts) && typeof accounts[0] === "string" && accounts[0]) {
@@ -212,6 +217,9 @@
       }
     } catch (err) {
       toast("Wallet connection failed. Please try again.", 4200);
+    } finally {
+      connectionPending = false;
+      if (connectBtn) connectBtn.disabled = false;
     }
   }
 

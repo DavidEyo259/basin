@@ -1,0 +1,10 @@
+RULES
+- First line of output: the file you will edit. Then edit it.
+- Never open with find, git status, or more than one file read.
+- The deliverable is a diff. Empty diff means the run failed.
+- Never offer an alternative. Do the asked thing.
+- If unsure, still make the edit. Explain after, not instead.
+- cd to the repo root before every command.
+
+TASK
+Read DESIGN.md and reference/cheqd for structure. Apply it across index.html and styles.css: fix spacing to the scale, cap type sizes, unify radii, add press and focus states, tighten the sheet animation to 400ms. Then add a fallback: if window.ethereum is absent, show an address input labelled 'Wallet address' with a Continue button that reveals the phrase card.

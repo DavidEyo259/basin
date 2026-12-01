@@ -337,7 +337,7 @@ svg {
 /* ---------- 7. Coin artwork ---------- */
 .coin-stage {
   position: relative;
-  height: 268px;
+  height: 134px;
   margin: 6px 0 2px;
   display: flex;
   align-items: center;
@@ -1212,7 +1212,7 @@ svg {
   }
 
   .coin-stage {
-    height: 300px;
+    height: 150px;
   }
 
   .coin {

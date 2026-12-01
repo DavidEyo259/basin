@@ -26,8 +26,8 @@
   /* ----------------------------------------------------------
      2. Countdown timer
      ---------------------------------------------------------- */
-  const COUNTDOWN_LENGTH = (6 * 60 + 12) * 60 + 44; // 06:12:44 in seconds
-  const STORAGE_KEY = "basin.airdrop.deadline";
+  const COUNTDOWN_LENGTH = 7 * 24 * 60 * 60; // 7-day end timestamp
+  const STORAGE_KEY = "basin.airdrop.deadline.7d";
 
   const hoursEl = $("#tHours");
   const minutesEl = $("#tMinutes");

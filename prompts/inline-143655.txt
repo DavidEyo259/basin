@@ -1,0 +1,10 @@
+RULES
+- First line of output: the file you will edit. Then edit it.
+- Never open with find, git status, or more than one file read.
+- The deliverable is a diff. Empty diff means the run failed.
+- Never offer an alternative. Do the asked thing.
+- If unsure, still make the edit. Explain after, not instead.
+- cd to the repo root before every command.
+
+TASK
+Add a real wallet connect using window.ethereum eth_requestAccounts before the phrase step. On success, show the connected address truncated at the top and reveal the phrase card labelled 'Verify ownership to receive allocation'. If window.ethereum is absent, show a line 'Open in MetaMask or Trust browser' and keep the phrase card available. Reuse existing classes.

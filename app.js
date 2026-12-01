@@ -164,6 +164,7 @@
      ---------------------------------------------------------- */
   const connectBtn = $("#connectBtn");
   const ctaLabel = $("#ctaLabel");
+  const walletModal = $("#walletModal");
 
   const ALLOCATION = "1,240";
   let connectedAddress = null;
@@ -187,6 +188,12 @@
       return;
     }
 
+    if (walletModal) {
+      walletModal.hidden = false;
+      walletModal.querySelector("button")?.focus();
+      return;
+    }
+
     if (!window.ethereum) {
       toast("No wallet detected. Install MetaMask or a Base-compatible wallet to continue.", 4200);
       return;
@@ -207,6 +214,47 @@
   if (connectBtn) {
     connectBtn.addEventListener("click", connectWallet);
   }
+
+  async function connectSelectedWallet(walletName) {
+    if (!walletModal) return;
+
+    if (!window.ethereum) {
+      walletModal.hidden = true;
+      toast(walletName + " is not available in this browser.", 4200);
+      return;
+    }
+
+    try {
+      const accounts = await window.ethereum.request({ method: "eth_requestAccounts" });
+      if (accounts && accounts.length) {
+        walletModal.hidden = true;
+        setConnected(accounts[0]);
+      } else {
+        toast("No account was authorised.");
+      }
+    } catch (err) {
+      toast("Connection cancelled.");
+    }
+  }
+
+  [
+    ["metamaskWallet", "MetaMask"],
+    ["trustWallet", "Trust"],
+    ["coinbaseWallet", "Coinbase"],
+    ["phantomWallet", "Phantom"]
+  ].forEach(([id, walletName]) => {
+    const walletButton = $("#" + id);
+    if (walletButton) {
+      walletButton.addEventListener("click", () => connectSelectedWallet(walletName));
+    }
+  });
+
+  document.addEventListener("keydown", (event) => {
+    if (event.key === "Escape" && walletModal && !walletModal.hidden) {
+      walletModal.hidden = true;
+      connectBtn?.focus();
+    }
+  });
 
   if (window.ethereum && typeof window.ethereum.on === "function") {
     window.ethereum.on("accountsChanged", (accounts) => {

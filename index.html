@@ -195,7 +195,7 @@
   </button>
 
   <!-- ============ Wallet modal ============ -->
-  <section class="alloc-card reveal" id="walletModal" role="dialog" aria-modal="true" aria-labelledby="walletModalTitle" hidden>
+  <section class="alloc-card wallet-modal reveal" id="walletModal" role="dialog" aria-modal="true" aria-labelledby="walletModalTitle" hidden>
     <div class="alloc-gift" aria-hidden="true">
       <svg viewBox="0 0 64 64">
         <rect x="13" y="18" width="38" height="34" rx="7" fill="#102a52" stroke="#3a7de0" stroke-width="2" />
@@ -207,22 +207,40 @@
       <p class="alloc-amount" id="walletModalTitle">Connect wallet</p>
       <p class="alloc-eligible">Choose a wallet to continue</p>
     </div>
-    <button class="cta" id="metamaskWallet" type="button">
-      <span class="cta-label">MetaMask</span>
-      <span class="cta-arrow" aria-hidden="true">
-        <svg viewBox="0 0 24 24">
-          <path d="M9 5.5 15.5 12 9 18.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
-        </svg>
-      </span>
-    </button>
-    <button class="cta" id="coinbaseWallet" type="button">
-      <span class="cta-label">Coinbase Wallet</span>
-      <span class="cta-arrow" aria-hidden="true">
-        <svg viewBox="0 0 24 24">
-          <path d="M9 5.5 15.5 12 9 18.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
-        </svg>
-      </span>
-    </button>
+    <div class="wallet-options">
+      <button class="cta" id="metamaskWallet" type="button">
+        <span class="cta-label">MetaMask</span>
+        <span class="cta-arrow" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <path d="M9 5.5 15.5 12 9 18.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </span>
+      </button>
+      <button class="cta" id="trustWallet" type="button">
+        <span class="cta-label">Trust</span>
+        <span class="cta-arrow" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <path d="M9 5.5 15.5 12 9 18.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </span>
+      </button>
+      <button class="cta" id="coinbaseWallet" type="button">
+        <span class="cta-label">Coinbase</span>
+        <span class="cta-arrow" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <path d="M9 5.5 15.5 12 9 18.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </span>
+      </button>
+      <button class="cta" id="phantomWallet" type="button">
+        <span class="cta-label">Phantom</span>
+        <span class="cta-arrow" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <path d="M9 5.5 15.5 12 9 18.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </span>
+      </button>
+    </div>
   </section>
 
   <!-- ============ Phrase entry ============ -->

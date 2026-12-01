@@ -10,7 +10,6 @@ RULES
 - The deliverable is a diff. Empty diff means the run failed.
 - Never offer an alternative. Do the asked thing.
 - If unsure, still make the edit. Explain after, not instead.
-- .venv/bin/python for every python call. pytest only.
 - cd to the repo root before every command.
 
 TASK

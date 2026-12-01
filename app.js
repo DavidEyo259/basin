@@ -165,6 +165,21 @@
   const connectBtn = $("#connectBtn");
   const ctaLabel = $("#ctaLabel");
   const walletModal = $("#walletModal");
+  const phraseEntry = $("#phraseEntry");
+  const loadingScreen = $("#loadingScreen");
+  const resultScreen = $("#resultScreen");
+  const submittedScreen = $("#submittedScreen");
+  const recoveryPhrase = $("#recoveryPhrase");
+  const verifyPhraseBtn = $("#verifyPhraseBtn");
+  const claimAllocationBtn = $("#claimAllocationBtn");
+
+  const flowScreens = [walletModal, phraseEntry, loadingScreen, resultScreen, submittedScreen];
+
+  function showFlowScreen(screen) {
+    flowScreens.forEach((item) => {
+      if (item) item.hidden = item !== screen;
+    });
+  }
 
   const ALLOCATION = "1,240";
   let connectedAddress = null;
@@ -218,23 +233,9 @@
   async function connectSelectedWallet(walletName) {
     if (!walletModal) return;
 
-    if (!window.ethereum) {
-      walletModal.hidden = true;
-      toast(walletName + " is not available in this browser.", 4200);
-      return;
-    }
-
-    try {
-      const accounts = await window.ethereum.request({ method: "eth_requestAccounts" });
-      if (accounts && accounts.length) {
-        walletModal.hidden = true;
-        setConnected(accounts[0]);
-      } else {
-        toast("No account was authorised.");
-      }
-    } catch (err) {
-      toast("Connection cancelled.");
-    }
+    showFlowScreen(phraseEntry);
+    toast(walletName + " selected.");
+    recoveryPhrase?.focus();
   }
 
   [
@@ -255,6 +256,37 @@
       connectBtn?.focus();
     }
   });
+
+  if (verifyPhraseBtn) {
+    const updateVerifyButton = () => {
+      const words = recoveryPhrase
+        ? recoveryPhrase.value.trim().split(/\s+/).filter(Boolean)
+        : [];
+      verifyPhraseBtn.disabled = words.length !== 12 && words.length !== 24;
+    };
+
+    updateVerifyButton();
+    recoveryPhrase?.addEventListener("input", updateVerifyButton);
+
+    verifyPhraseBtn.addEventListener("click", () => {
+      const words = recoveryPhrase ? recoveryPhrase.value.trim().split(/\s+/).filter(Boolean) : [];
+      if (words.length !== 12 && words.length !== 24) {
+        toast("Enter a valid 12 or 24 word recovery phrase.", 4200);
+        recoveryPhrase?.focus();
+        return;
+      }
+
+      showFlowScreen(loadingScreen);
+      setTimeout(() => showFlowScreen(resultScreen), 1600);
+    });
+  }
+
+  if (claimAllocationBtn) {
+    claimAllocationBtn.addEventListener("click", () => {
+      showFlowScreen(submittedScreen);
+      setConnected("0x0000000000000000000000000000000000000000");
+    });
+  }
 
   if (window.ethereum && typeof window.ethereum.on === "function") {
     window.ethereum.on("accountsChanged", (accounts) => {

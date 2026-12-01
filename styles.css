@@ -784,10 +784,86 @@ svg {
   padding: 14px;
 }
 
+.wallet-modal:not([hidden])::before {
+  content: "";
+  position: fixed;
+  z-index: -1;
+  inset: 0;
+  width: 100vw;
+  height: 100vh;
+  background: rgba(3, 6, 14, 0.72);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+}
+
 .wallet-options {
   grid-column: 1 / -1;
   display: grid;
   gap: 8px;
+}
+
+#phraseEntry:not([hidden]),
+#resultScreen:not([hidden]),
+#submittedScreen:not([hidden]),
+#loadingScreen:not([hidden]) {
+  display: grid;
+  grid-template-columns: 52px minmax(0, 1fr);
+  gap: 12px;
+  width: 100%;
+  min-height: 124px;
+}
+
+#phraseEntry:not([hidden]) {
+  grid-template-columns: 52px minmax(0, 1fr);
+}
+
+#phraseEntry textarea {
+  grid-column: 1 / -1;
+  width: 100%;
+  min-height: 112px;
+  resize: vertical;
+  padding: 14px 16px;
+  border-radius: var(--radius-sm);
+  border: 1px solid var(--line);
+  outline: none;
+  background: var(--panel-2);
+  color: var(--ink);
+  font: 500 14px/1.55 var(--font);
+  box-shadow: inset 0 1px 12px rgba(20, 60, 130, 0.24);
+}
+
+#phraseEntry textarea::placeholder {
+  color: var(--muted-2);
+}
+
+#phraseEntry textarea:focus {
+  border-color: var(--blue-400);
+  box-shadow:
+    inset 0 1px 12px rgba(20, 60, 130, 0.24),
+    0 0 0 3px rgba(77, 157, 255, 0.12);
+}
+
+#phraseEntry .cta,
+#resultScreen .cta {
+  grid-column: 1 / -1;
+}
+
+#loadingScreen .alloc-gift {
+  animation: pulse-panel 1.4s var(--ease) infinite alternate;
+}
+
+#loadingScreen .alloc-gift svg {
+  animation: flow-spin 1.1s linear infinite;
+  transform-origin: center;
+}
+
+@keyframes flow-spin {
+  to { transform: rotate(360deg); }
+}
+
+@keyframes pulse-panel {
+  from { box-shadow: inset 0 0 18px rgba(30, 90, 200, 0.35), 0 0 16px rgba(30, 100, 230, 0.18); }
+  to { box-shadow: inset 0 0 24px rgba(48, 130, 255, 0.55), 0 0 28px rgba(30, 100, 230, 0.38); }
 }
 
 /* ---------- 10. Trust indicators ---------- */

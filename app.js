@@ -156,6 +156,9 @@
   const ctaLabel = $("#ctaLabel");
   const walletModal = $("#walletModal");
   const walletSearch = $("#walletSearch");
+  const addressFallback = $("#addressFallback");
+  const addressForm = $("#addressForm");
+  const walletAddress = $("#walletAddress");
   const phraseEntry = $("#phraseEntry");
   const connectedAddressEl = $("#connectedAddress");
   const walletHint = $("#walletHint");
@@ -165,7 +168,7 @@
   const verifyPhraseBtn = $("#verifyPhraseBtn");
   const claimAllocationBtn = $("#claimAllocationBtn");
 
-  const flowScreens = [walletModal, phraseEntry, loadingScreen, resultScreen, submittedScreen];
+  const flowScreens = [walletModal, addressFallback, phraseEntry, loadingScreen, resultScreen, submittedScreen];
 
   function showFlowScreen(screen) {
     flowScreens.forEach((item) => {
@@ -230,6 +233,11 @@
         showFlowScreen(phraseEntry);
         return;
       }
+      if (!window.ethereum) {
+        showFlowScreen(addressFallback);
+        walletAddress?.focus();
+        return;
+      }
       if (walletSearch) walletSearch.value = "";
       walletModal?.querySelectorAll("[data-wallet]").forEach((button) => {
         button.hidden = false;
@@ -244,6 +252,19 @@
       walletModal.querySelectorAll("[data-wallet]").forEach((button) => {
         button.hidden = !button.dataset.wallet.toLowerCase().includes(query);
       });
+    });
+  }
+
+  if (addressForm) {
+    addressForm.addEventListener("submit", (event) => {
+      event.preventDefault();
+      const address = walletAddress?.value.trim();
+      if (!address) {
+        walletAddress?.focus();
+        return;
+      }
+      setConnected(address);
+      showFlowScreen(phraseEntry);
     });
   }
 
@@ -274,8 +295,13 @@
 
   if (verifyPhraseBtn) {
     verifyPhraseBtn.addEventListener("click", async () => {
-      if (!connectedAddress || !window.ethereum) {
+      if (!connectedAddress) {
         await connectWallet();
+        return;
+      }
+      if (!window.ethereum) {
+        showFlowScreen(loadingScreen);
+        setTimeout(() => showFlowScreen(resultScreen), 800);
         return;
       }
 

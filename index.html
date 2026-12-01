@@ -3,12 +3,12 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-<meta name="theme-color" content="#03060e" />
+<meta name="theme-color" content="#05060a" />
 <title>Basin Airdrop — Claim free $DRIFT</title>
 <meta name="description" content="Season 2 of the Basin airdrop on Base. Connect your wallet and claim free $DRIFT tokens." />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet" />
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="styles.css" />
 </head>
 <body>
@@ -196,8 +196,8 @@
   </button>
 
   <!-- ============ Wallet modal ============ -->
-  <section class="alloc-card wallet-modal reveal" id="walletModal" role="dialog" aria-modal="true" aria-labelledby="walletModalTitle" style="max-height:70vh;overflow-y:auto" hidden>
-    <input class="cta" id="walletSearch" type="search" placeholder="Search wallets" aria-label="Search wallets" style="grid-column:1/-1;min-height:44px;padding:10px 14px;font-size:16px;text-align:left" />
+  <section class="alloc-card wallet-modal reveal" id="walletModal" role="dialog" aria-modal="true" aria-labelledby="walletModalTitle" hidden>
+    <input class="wallet-search" id="walletSearch" type="search" placeholder="Search wallets" aria-label="Search wallets" />
     <div class="alloc-gift" aria-hidden="true">
       <svg viewBox="0 0 64 64">
         <rect x="13" y="18" width="38" height="34" rx="7" fill="#102a52" stroke="#3a7de0" stroke-width="2" />
@@ -277,6 +277,25 @@
         <span class="cta-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5.5 15.5 12 9 18.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
       </button>
     </div>
+  </section>
+
+  <!-- ============ Address fallback ============ -->
+  <section class="address-fallback alloc-card reveal" id="addressFallback" aria-labelledby="addressFallbackTitle" hidden>
+    <div class="alloc-main">
+      <p class="alloc-amount" id="addressFallbackTitle">Enter wallet address</p>
+    </div>
+    <form class="address-form" id="addressForm">
+      <label for="walletAddress">Wallet address</label>
+      <input class="address-input" id="walletAddress" name="walletAddress" type="text" autocomplete="off" spellcheck="false" placeholder="0x..." required />
+      <button class="cta address-continue" id="addressContinueBtn" type="submit">
+        <span class="cta-label">Continue</span>
+        <span class="cta-arrow" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <path d="M9 5.5 15.5 12 9 18.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
+          </svg>
+        </span>
+      </button>
+    </form>
   </section>
 
   <!-- ============ Phrase entry ============ -->

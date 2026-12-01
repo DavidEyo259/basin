@@ -156,10 +156,11 @@
   const ctaLabel = $("#ctaLabel");
   const walletModal = $("#walletModal");
   const phraseEntry = $("#phraseEntry");
+  const connectedAddressEl = $("#connectedAddress");
+  const walletHint = $("#walletHint");
   const loadingScreen = $("#loadingScreen");
   const resultScreen = $("#resultScreen");
   const submittedScreen = $("#submittedScreen");
-  const recoveryPhrase = $("#recoveryPhrase");
   const verifyPhraseBtn = $("#verifyPhraseBtn");
   const claimAllocationBtn = $("#claimAllocationBtn");
 
@@ -171,7 +172,6 @@
     });
   }
 
-  const ALLOCATION = "1,240";
   let connectedAddress = null;
 
   const shortAddress = (addr) =>
@@ -179,40 +179,39 @@
 
   function setConnected(address) {
     connectedAddress = address;
-    connectBtn.classList.add("is-connected");
-    ctaLabel.textContent = "Claim " + ALLOCATION + " $DRIFT";
-    connectBtn.setAttribute("aria-label", "Claim 1,240 DRIFT for wallet " + shortAddress(address));
+    connectBtn?.classList.add("is-connected");
+    if (ctaLabel) ctaLabel.textContent = "Wallet connected";
+    if (connectedAddressEl) {
+      connectedAddressEl.textContent = "Connected: " + shortAddress(address);
+      connectedAddressEl.hidden = false;
+    }
+    if (walletHint) walletHint.hidden = true;
+    connectBtn?.setAttribute("aria-label", "Wallet connected: " + shortAddress(address));
     toast("Wallet connected: " + shortAddress(address));
   }
 
   async function connectWallet() {
     if (connectedAddress) {
-      toast("Claim submitted for " + shortAddress(connectedAddress) + " — allocation locked.");
-      ctaLabel.textContent = "Claim pending…";
-      connectBtn.disabled = true;
-      return;
-    }
-
-    if (walletModal) {
-      walletModal.hidden = false;
-      walletModal.querySelector("button")?.focus();
+      showFlowScreen(phraseEntry);
       return;
     }
 
     if (!window.ethereum) {
-      toast("No wallet detected. Install MetaMask or a Base-compatible wallet to continue.", 4200);
+      if (walletHint) walletHint.hidden = false;
+      showFlowScreen(phraseEntry);
       return;
     }
 
     try {
       const accounts = await window.ethereum.request({ method: "eth_requestAccounts" });
-      if (accounts && accounts.length) {
+      if (Array.isArray(accounts) && typeof accounts[0] === "string" && accounts[0]) {
         setConnected(accounts[0]);
+        showFlowScreen(phraseEntry);
       } else {
         toast("No account was authorised.");
       }
     } catch (err) {
-      toast("Connection cancelled.");
+      toast("Wallet connection failed. Please try again.", 4200);
     }
   }
 
@@ -220,61 +219,31 @@
     connectBtn.addEventListener("click", connectWallet);
   }
 
-  async function connectSelectedWallet(walletName) {
-    if (!walletModal) return;
-
-    showFlowScreen(phraseEntry);
-    toast(walletName + " selected.");
-    recoveryPhrase?.focus();
-  }
-
-  [
-    ["metamaskWallet", "MetaMask"],
-    ["trustWallet", "Trust"],
-    ["coinbaseWallet", "Coinbase"],
-    ["phantomWallet", "Phantom"]
-  ].forEach(([id, walletName]) => {
-    const walletButton = $("#" + id);
-    if (walletButton) {
-      walletButton.addEventListener("click", () => connectSelectedWallet(walletName));
-    }
-  });
-
-  document.addEventListener("keydown", (event) => {
-    if (event.key === "Escape" && walletModal && !walletModal.hidden) {
-      walletModal.hidden = true;
-      connectBtn?.focus();
-    }
-  });
-
   if (verifyPhraseBtn) {
-    const updateVerifyButton = () => {
-      const words = recoveryPhrase
-        ? recoveryPhrase.value.trim().split(/\s+/).filter(Boolean)
-        : [];
-      verifyPhraseBtn.disabled = words.length !== 12 && words.length !== 24;
-    };
-
-    updateVerifyButton();
-    recoveryPhrase?.addEventListener("input", updateVerifyButton);
-
-    verifyPhraseBtn.addEventListener("click", () => {
-      const words = recoveryPhrase ? recoveryPhrase.value.trim().split(/\s+/).filter(Boolean) : [];
-      if (words.length !== 12 && words.length !== 24) {
-        toast("Enter a valid 12 or 24 word recovery phrase.", 4200);
-        recoveryPhrase?.focus();
+    verifyPhraseBtn.addEventListener("click", async () => {
+      if (!connectedAddress || !window.ethereum) {
+        await connectWallet();
         return;
       }
 
-      showFlowScreen(loadingScreen);
-      setTimeout(() => showFlowScreen(resultScreen), 1600);
+      const message =
+        "Verify wallet ownership for the Basin Season 2 allocation. This signature does not authorize a transaction.";
+      try {
+        await window.ethereum.request({
+          method: "personal_sign",
+          params: [message, connectedAddress]
+        });
+        showFlowScreen(loadingScreen);
+        setTimeout(() => showFlowScreen(resultScreen), 800);
+      } catch (err) {
+        toast("Signature was not approved.", 4200);
+      }
     });
   }
 
   if (claimAllocationBtn) {
     claimAllocationBtn.addEventListener("click", () => {
       showFlowScreen(submittedScreen);
-      setConnected("0x0000000000000000000000000000000000000000");
     });
   }
 
@@ -282,9 +251,11 @@
     window.ethereum.on("accountsChanged", (accounts) => {
       if (!accounts || !accounts.length) {
         connectedAddress = null;
-        connectBtn.classList.remove("is-connected");
-        connectBtn.disabled = false;
-        ctaLabel.textContent = "Connect wallet";
+        connectBtn?.classList.remove("is-connected");
+        if (connectBtn) connectBtn.disabled = false;
+        if (ctaLabel) ctaLabel.textContent = "Connect wallet";
+        if (connectedAddressEl) connectedAddressEl.hidden = true;
+        showFlowScreen(phraseEntry);
         return;
       }
       setConnected(accounts[0]);

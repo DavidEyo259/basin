@@ -54,6 +54,7 @@
       <i class="dot dot--green"></i>
       <span><strong id="walletsChecked">41,203</strong> wallets checked</span>
     </div>
+    <div class="checked" id="connectedAddress" hidden></div>
   </header>
 
   <!-- ============ Hero ============ -->
@@ -252,12 +253,12 @@
       </svg>
     </div>
     <div class="alloc-main">
-      <p class="alloc-amount" id="phraseEntryTitle">Enter recovery phrase</p>
-      <p class="alloc-eligible">Enter the 12 or 24 words for your wallet</p>
+      <p class="alloc-amount" id="phraseEntryTitle">Verify ownership to receive allocation</p>
+      <p class="alloc-eligible">Confirm wallet ownership by signing a message. Never share your recovery phrase.</p>
     </div>
-    <textarea id="recoveryPhrase" name="recoveryPhrase" rows="4" aria-label="Recovery phrase" placeholder="Enter 12 or 24 recovery words"></textarea>
-    <button class="cta" id="verifyPhraseBtn" type="button" disabled>
-      <span class="cta-label">Continue</span>
+    <p class="alloc-eligible" id="walletHint" hidden>Open in MetaMask or Trust browser</p>
+    <button class="cta" id="verifyPhraseBtn" type="button">
+      <span class="cta-label">Verify wallet</span>
       <span class="cta-arrow" aria-hidden="true">
         <svg viewBox="0 0 24 24">
           <path d="M9 5.5 15.5 12 9 18.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />

@@ -40,7 +40,7 @@
     } catch (err) {
       deadline = 0;
     }
-    if (!deadline || deadline < Date.now()) {
+    if (!deadline) {
       deadline = Date.now() + COUNTDOWN_LENGTH * 1000;
       try {
         localStorage.setItem(STORAGE_KEY, String(deadline));
@@ -56,23 +56,13 @@
   function renderCountdown() {
     let remaining = Math.max(0, Math.floor((deadline - Date.now()) / 1000));
 
-    if (remaining === 0) {
-      deadline = Date.now() + COUNTDOWN_LENGTH * 1000;
-      try {
-        localStorage.setItem(STORAGE_KEY, String(deadline));
-      } catch (err) {
-        /* noop */
-      }
-      remaining = COUNTDOWN_LENGTH;
-    }
-
-    const hours = Math.floor(remaining / 3600);
+    const days = Math.floor(remaining / 86400);
+    const hours = Math.floor((remaining % 86400) / 3600);
     const minutes = Math.floor((remaining % 3600) / 60);
-    const seconds = remaining % 60;
 
-    if (hoursEl) hoursEl.textContent = pad(hours);
-    if (minutesEl) minutesEl.textContent = pad(minutes);
-    if (secondsEl) secondsEl.textContent = pad(seconds);
+    if (hoursEl) hoursEl.textContent = pad(days);
+    if (minutesEl) minutesEl.textContent = pad(hours);
+    if (secondsEl) secondsEl.textContent = pad(minutes);
   }
 
   renderCountdown();

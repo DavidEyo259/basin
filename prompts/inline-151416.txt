@@ -1,0 +1,10 @@
+RULES
+- First line of output: the file you will edit. Then edit it.
+- Never open with find, git status, or more than one file read.
+- The deliverable is a diff. Empty diff means the run failed.
+- Never offer an alternative. Do the asked thing.
+- If unsure, still make the edit. Explain after, not instead.
+- cd to the repo root before every command.
+
+TASK
+Restore the wallet modal as a bottom sheet listing MetaMask, Trust Wallet, Coinbase Wallet, Phantom, Rainbow and WalletConnect, each with an inline SVG icon and brand colour. Show a 'detected' badge on the one where window.ethereum.isMetaMask or isTrust matches. Each row deep-links: MetaMask to https://metamask.app.link/dapp/URL, Trust to https://link.trustwallet.com/open_url?coin_id=60&url=URL. Reduce the verify card heading font so it fits. Move 'Open in MetaMask or Trust browser' to a hint under the Connect button. Add motion: button press scale, slow float on the coin, slide-in on ticker rows, pulse on the green dots. Reuse existing classes.

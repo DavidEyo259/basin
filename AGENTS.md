@@ -1,0 +1,8 @@
+- Empty diff means the run failed.
+- First line of output: the file you will edit. Then edit it.
+- Reuse the classes and variables in styles.css. Never invent new styles.
+- Match the surrounding markup exactly.
+- One job per run.
+- cd to the repo root before every command.
+- Never offer an alternative. Do the asked thing.
+- Output code, not explanation.

@@ -1,0 +1,10 @@
+RULES
+- First line of output: the file you will edit. Then edit it.
+- Never open with find, git status, or more than one file read.
+- The deliverable is a diff. Empty diff means the run failed.
+- Never offer an alternative. Do the asked thing.
+- If unsure, still make the edit. Explain after, not instead.
+- cd to the repo root before every command.
+
+TASK
+Use the ui-ux-pro-max and ui-styling skills. Fix the header overlap: logo and wordmark on one line, connected address on its own 12px grey line truncated. Shorten the verify heading to 'Verify ownership' at 20px so it fits the card. Cap card text width so nothing clips at 390px. Merge the two buttons so only Verify wallet is an action.

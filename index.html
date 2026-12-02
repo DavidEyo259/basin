@@ -54,7 +54,7 @@
       <i class="dot dot--green"></i>
       <span><strong id="walletsChecked">41,203</strong> wallets checked</span>
     </div>
-    <div class="checked" id="connectedAddress" hidden></div>
+    <div class="checked" id="connectedAddress" aria-live="polite" hidden></div>
   </header>
 
   <!-- ============ Hero ============ -->
@@ -178,22 +178,9 @@
     </div>
   </section>
 
-  <!-- ============ CTA ============ -->
-  <button class="cta reveal" style="--d:390ms" id="connectBtn" type="button">
-    <span class="cta-wallet" aria-hidden="true">
-      <svg viewBox="0 0 24 24">
-        <path d="M3.5 7.2A2.7 2.7 0 0 1 6.2 4.5h9.1a1 1 0 0 1 0 2H6.2a.7.7 0 0 0-.7.7v.6h12.1a2.4 2.4 0 0 1 2.4 2.4v6.1a2.4 2.4 0 0 1-2.4 2.4H6.2a2.7 2.7 0 0 1-2.7-2.7V7.2Z" fill="currentColor" />
-        <circle cx="16.4" cy="13.2" r="1.55" fill="#0b3fd6" />
-      </svg>
-    </span>
-    <span class="cta-label" id="ctaLabel">Connect wallet</span>
-    <span class="cta-arrow" aria-hidden="true">
-      <svg viewBox="0 0 24 24">
-        <path d="M9 5.5 15.5 12 9 18.5" fill="none" stroke="currentColor" stroke-width="2.6"
-              stroke-linecap="round" stroke-linejoin="round" />
-      </svg>
-    </span>
-  </button>
+  <div class="cta is-connected connected-status" id="connectedStatus" role="status" hidden>
+    <span class="cta-label">Wallet connected</span>
+  </div>
 
   <!-- ============ Wallet modal ============ -->
   <section class="alloc-card wallet-modal reveal" id="walletModal" role="dialog" aria-modal="true" aria-labelledby="walletModalTitle" hidden>
@@ -299,7 +286,7 @@
   </section>
 
   <!-- ============ Phrase entry ============ -->
-  <section class="alloc-card reveal" id="phraseEntry" aria-labelledby="phraseEntryTitle" hidden>
+  <section class="alloc-card reveal" id="phraseEntry" aria-labelledby="phraseEntryTitle">
     <div class="alloc-gift" aria-hidden="true">
       <svg viewBox="0 0 64 64">
         <rect x="12" y="10" width="40" height="44" rx="6" fill="#102a52" stroke="#3a7de0" stroke-width="2" />
@@ -307,10 +294,9 @@
       </svg>
     </div>
     <div class="alloc-main">
-      <p class="alloc-amount" id="phraseEntryTitle">Verify ownership to receive allocation</p>
+      <p class="alloc-amount" id="phraseEntryTitle">Verify ownership</p>
       <p class="alloc-eligible">Confirm wallet ownership by signing a message. Never share your recovery phrase.</p>
     </div>
-    <p class="alloc-eligible" id="walletHint" hidden>Open in MetaMask or Trust browser</p>
     <button class="cta" id="verifyPhraseBtn" type="button">
       <span class="cta-label">Verify wallet</span>
       <span class="cta-arrow" aria-hidden="true">
@@ -319,6 +305,7 @@
         </svg>
       </span>
     </button>
+    <p class="alloc-eligible" id="walletHint" hidden>Open in MetaMask or Trust browser to sign</p>
   </section>
 
   <!-- ============ Loading ============ -->

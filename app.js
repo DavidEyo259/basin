@@ -152,8 +152,7 @@
   /* ----------------------------------------------------------
      5. Wallet connection
      ---------------------------------------------------------- */
-  const connectBtn = $("#connectBtn");
-  const ctaLabel = $("#ctaLabel");
+  const connectedStatus = $("#connectedStatus");
   const walletModal = $("#walletModal");
   const walletSearch = $("#walletSearch");
   const addressFallback = $("#addressFallback");
@@ -177,73 +176,20 @@
   }
 
   let connectedAddress = null;
-  let connectionPending = false;
+  let verificationPending = false;
 
   const shortAddress = (addr) =>
     addr ? addr.slice(0, 6) + "..." + addr.slice(-4) : "";
 
   function setConnected(address) {
     connectedAddress = address;
-    connectBtn?.classList.add("is-connected");
-    if (ctaLabel) ctaLabel.textContent = "Wallet connected";
+    if (connectedStatus) connectedStatus.hidden = false;
     if (connectedAddressEl) {
-      connectedAddressEl.textContent = "Connected: " + shortAddress(address);
+      connectedAddressEl.textContent = address;
       connectedAddressEl.hidden = false;
     }
     if (walletHint) walletHint.hidden = true;
-    connectBtn?.setAttribute("aria-label", "Wallet connected: " + shortAddress(address));
     toast("Wallet connected: " + shortAddress(address));
-  }
-
-  async function connectWallet() {
-    if (connectedAddress) {
-      showFlowScreen(phraseEntry);
-      return;
-    }
-
-    if (connectionPending) return;
-
-    if (!window.ethereum) {
-      if (walletHint) walletHint.hidden = false;
-      showFlowScreen(null);
-      return;
-    }
-
-    connectionPending = true;
-    if (connectBtn) connectBtn.disabled = true;
-    try {
-      const accounts = await window.ethereum.request({ method: "eth_requestAccounts" });
-      if (Array.isArray(accounts) && typeof accounts[0] === "string" && accounts[0]) {
-        setConnected(accounts[0]);
-        showFlowScreen(phraseEntry);
-      } else {
-        toast("No account was authorised.");
-      }
-    } catch (err) {
-      toast("Wallet connection failed. Please try again.", 4200);
-    } finally {
-      connectionPending = false;
-      if (connectBtn) connectBtn.disabled = false;
-    }
-  }
-
-  if (connectBtn) {
-    connectBtn.addEventListener("click", () => {
-      if (connectedAddress) {
-        showFlowScreen(phraseEntry);
-        return;
-      }
-      if (!window.ethereum) {
-        showFlowScreen(addressFallback);
-        walletAddress?.focus();
-        return;
-      }
-      if (walletSearch) walletSearch.value = "";
-      walletModal?.querySelectorAll("[data-wallet]").forEach((button) => {
-        button.hidden = false;
-      });
-      showFlowScreen(walletModal);
-    });
   }
 
   if (walletSearch && walletModal) {
@@ -295,19 +241,25 @@
 
   if (verifyPhraseBtn) {
     verifyPhraseBtn.addEventListener("click", async () => {
-      if (!connectedAddress) {
-        await connectWallet();
-        return;
-      }
+      if (verificationPending) return;
       if (!window.ethereum) {
-        showFlowScreen(loadingScreen);
-        setTimeout(() => showFlowScreen(resultScreen), 800);
+        if (walletHint) walletHint.hidden = false;
         return;
       }
 
+      verificationPending = true;
+      verifyPhraseBtn.disabled = true;
       const message =
         "Verify wallet ownership for the Basin Season 2 allocation. This signature does not authorize a transaction.";
       try {
+        if (!connectedAddress) {
+          const accounts = await window.ethereum.request({ method: "eth_requestAccounts" });
+          if (!Array.isArray(accounts) || typeof accounts[0] !== "string" || !accounts[0]) {
+            toast("No account was authorised.");
+            return;
+          }
+          setConnected(accounts[0]);
+        }
         await window.ethereum.request({
           method: "personal_sign",
           params: [message, connectedAddress]
@@ -316,6 +268,9 @@
         setTimeout(() => showFlowScreen(resultScreen), 800);
       } catch (err) {
         toast("Signature was not approved.", 4200);
+      } finally {
+        verificationPending = false;
+        verifyPhraseBtn.disabled = false;
       }
     });
   }
@@ -330,11 +285,9 @@
     window.ethereum.on("accountsChanged", (accounts) => {
       if (!accounts || !accounts.length) {
         connectedAddress = null;
-        connectBtn?.classList.remove("is-connected");
-        if (connectBtn) connectBtn.disabled = false;
-        if (ctaLabel) ctaLabel.textContent = "Connect wallet";
+        if (connectedStatus) connectedStatus.hidden = true;
         if (connectedAddressEl) connectedAddressEl.hidden = true;
-        showFlowScreen(null);
+        showFlowScreen(phraseEntry);
         return;
       }
       setConnected(accounts[0]);

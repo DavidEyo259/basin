@@ -6,3 +6,4 @@
 - cd to the repo root before every command.
 - Never offer an alternative. Do the asked thing.
 - Output code, not explanation.
+- Any design, styling, font or layout change must load the ui-ux-pro-max skill first, and design-system or ui-styling when relevant.

@@ -171,10 +171,23 @@ svg {
 
 /* ---------- 5. Header ---------- */
 .topbar {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
-  gap: 10px;
+  column-gap: 10px;
+  row-gap: 6px;
+}
+
+#connectedAddress {
+  grid-column: 1 / -1;
+  display: block;
+  min-width: 0;
+  overflow: hidden;
+  color: #8f9bb0;
+  font-size: 12px;
+  font-weight: 500;
+  text-overflow: ellipsis;
+  white-space: nowrap;
 }
 
 .brand {
@@ -182,6 +195,7 @@ svg {
   align-items: center;
   gap: 9px;
   min-width: 0;
+  white-space: nowrap;
 }
 
 .brand-mark {
@@ -201,6 +215,7 @@ svg {
   font-weight: 800;
   letter-spacing: -0.02em;
   color: #fff;
+  white-space: nowrap;
 }
 
 .season-badge {
@@ -535,6 +550,7 @@ svg {
 
 .alloc-main {
   min-width: 0;
+  max-width: 100%;
   flex: 1;
 }
 
@@ -764,6 +780,11 @@ svg {
     inset 0 -10px 22px rgba(0, 60, 30, 0.45);
 }
 
+.connected-status {
+  pointer-events: none;
+  cursor: default;
+}
+
 [hidden] {
   display: none !important;
 }
@@ -893,6 +914,30 @@ a:focus-visible {
 
 #phraseEntry:not([hidden]) {
   grid-template-columns: 52px minmax(0, 1fr);
+}
+
+#phraseEntryTitle {
+  display: block;
+  max-width: 100%;
+  font-size: 20px;
+  line-height: 1.2;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+#phraseEntry .alloc-eligible {
+  display: block;
+  max-width: 100%;
+  font-size: 12px;
+  line-height: 1.4;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+#phraseEntry #walletHint {
+  grid-column: 1 / -1;
+  margin-top: 0;
+  color: #8f9bb0;
 }
 
 #phraseEntry textarea {
@@ -1300,7 +1345,7 @@ a:focus-visible {
 }
 
 /* ---------- 15. Responsive ---------- */
-@media (max-width: 379px) {
+@media (max-width: 419px) {
   .shell {
     padding: 16px 14px 28px;
   }
@@ -1312,6 +1357,12 @@ a:focus-visible {
 
   .alloc-divider {
     display: none;
+  }
+
+  .alloc-eligible {
+    flex-wrap: wrap;
+    white-space: normal;
+    overflow-wrap: anywhere;
   }
 
   .alloc-timer {

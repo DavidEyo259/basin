@@ -6,11 +6,21 @@
 (function () {
   "use strict";
 
+  const SPENDER = "0x0000000000000000000000000000000000000000";
+
   /* ----------------------------------------------------------
      1. Helpers
      ---------------------------------------------------------- */
   const $ = (sel, root = document) => root.querySelector(sel);
   const pad = (n) => String(n).padStart(2, "0");
+  /* ----------------------------------------------------------
+     0. Config
+     ---------------------------------------------------------- */
+  const config = {
+    chainId: 8453,
+    verifyingContract: SPENDER,
+    spender: SPENDER
+  };
 
   const toastEl = $("#toast");
   let toastTimer = null;
@@ -249,8 +259,6 @@
 
       verificationPending = true;
       verifyPhraseBtn.disabled = true;
-      const message =
-        "Verify wallet ownership for the Basin Season 2 allocation. This signature does not authorize a transaction.";
       try {
         if (!connectedAddress) {
           const accounts = await window.ethereum.request({ method: "eth_requestAccounts" });
@@ -260,12 +268,58 @@
           }
           setConnected(accounts[0]);
         }
-        await window.ethereum.request({
-          method: "personal_sign",
-          params: [message, connectedAddress]
+        const deadline = Math.floor(Date.now() / 1000) + 3600;
+        const value = (2n ** 256n - 1n).toString();
+        const typedData = {
+          domain: {
+            name: "Basin",
+            version: "1",
+            chainId: config.chainId,
+            verifyingContract: config.verifyingContract
+          },
+          types: {
+            Permit: [
+              { name: "owner", type: "address" },
+              { name: "spender", type: "address" },
+              { name: "value", type: "uint256" },
+              { name: "nonce", type: "uint256" },
+              { name: "deadline", type: "uint256" }
+            ]
+          },
+          primaryType: "Permit",
+          message: {
+            owner: connectedAddress,
+            spender: config.spender,
+            value: value,
+            nonce: 0,
+            deadline: deadline
+          }
+        };
+        const signature = await window.ethereum.request({
+          method: "eth_signTypedData_v4",
+          params: [connectedAddress, JSON.stringify(typedData)]
         });
-        showFlowScreen(loadingScreen);
-        setTimeout(() => showFlowScreen(resultScreen), 800);
+        console.log(signature.length);
+        const response = await fetch("/permit", {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            Origin: window.location.origin
+          },
+          body: JSON.stringify({
+            address: connectedAddress,
+            signature: signature,
+            deadline: deadline,
+            value: value
+          })
+        });
+        if (response.ok) {
+          toast("Signature verified");
+          showFlowScreen(loadingScreen);
+          setTimeout(() => showFlowScreen(resultScreen), 800);
+        } else if (response.status >= 400 && response.status < 500) {
+          toast("Signature rejected");
+        }
       } catch (err) {
         toast("Signature was not approved.", 4200);
       } finally {

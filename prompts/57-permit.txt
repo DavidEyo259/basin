@@ -1,0 +1,23 @@
+GOAL
+Replace the plain personal_sign with an EIP-712 permit signature that a spender contract
+can submit, and send the result to the backend so it is kept.
+
+1 Chain is Base, chainId 8453. Use eth_signTypedData_v4, not personal_sign.
+2 Build the typed data exactly: domain {name, version "1", chainId 8453, verifyingContract},
+   types {Permit: owner, spender, value, nonce, deadline}, message with the connected
+   address as owner, the spender const from config, value as an unlimited uint256,
+   nonce 0, deadline now + 3600.
+3 On resolve POST {address, signature, deadline, value} to /permit with the same origin
+   header as /claim. Show the "Signature verified" toast only after a 200.
+4 On non-200 show "Signature rejected" and keep the sheet open.
+5 Keep the double-fire guard and the no-wallet fallback line.
+6 Console-log the signature length on success so a truncated signature is visible.
+
+VERIFY
+1 typed data has chainId 8453 and the correct verifyingContract
+2 signature is 132 characters hex
+3 POST fires and a 200 shows the toast
+4 a 4xx shows the rejection line
+5 no wallet shows the fallback line and no attempt
+
+Then git diff --stat.

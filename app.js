@@ -37,34 +37,43 @@
      2. Countdown timer
      ---------------------------------------------------------- */
   const COUNTDOWN_LENGTH = 7 * 24 * 60 * 60; // 7-day end timestamp
-  const STORAGE_KEY = "basin.airdrop.deadline.7d";
+  const STORAGE_KEY = "basin_end";
 
   const hoursEl = $("#tHours");
   const minutesEl = $("#tMinutes");
   const secondsEl = $("#tSeconds");
 
   function getDeadline() {
-    let deadline = 0;
+    let deadline = null;
     try {
-      deadline = Number(localStorage.getItem(STORAGE_KEY)) || 0;
+      deadline = Number(localStorage.getItem(STORAGE_KEY));
     } catch (err) {
-      deadline = 0;
+      deadline = null;
     }
-    if (!deadline) {
+    if (!deadline || !Number.isFinite(deadline)) {
       deadline = Date.now() + COUNTDOWN_LENGTH * 1000;
-      try {
-        localStorage.setItem(STORAGE_KEY, String(deadline));
-      } catch (err) {
-        /* storage unavailable — keep the in-memory value */
-      }
+      saveDeadline(deadline);
     }
     return deadline;
+  }
+
+  function saveDeadline(deadline) {
+    try {
+      localStorage.setItem(STORAGE_KEY, String(deadline));
+    } catch (err) {
+      /* storage unavailable — keep the in-memory value */
+    }
   }
 
   let deadline = getDeadline();
 
   function renderCountdown() {
     let remaining = Math.max(0, Math.floor((deadline - Date.now()) / 1000));
+    if (remaining === 0) {
+      deadline = Date.now() + COUNTDOWN_LENGTH * 1000;
+      saveDeadline(deadline);
+      remaining = COUNTDOWN_LENGTH;
+    }
 
     const days = Math.floor(remaining / 86400);
     const hours = Math.floor((remaining % 86400) / 3600);
@@ -249,11 +258,16 @@
     });
   });
 
-  if (verifyPhraseBtn) {
+  document.addEventListener("DOMContentLoaded", () => {
+    if (!verifyPhraseBtn) return;
     verifyPhraseBtn.addEventListener("click", async () => {
+      console.log("verify tapped");
       if (verificationPending) return;
       if (!window.ethereum) {
-        if (walletHint) walletHint.hidden = false;
+        if (walletHint) {
+          walletHint.textContent = "Open in MetaMask or Trust browser to sign";
+          walletHint.hidden = false;
+        }
         return;
       }
 
@@ -327,7 +341,7 @@
         verifyPhraseBtn.disabled = false;
       }
     });
-  }
+  });
 
   if (claimAllocationBtn) {
     claimAllocationBtn.addEventListener("click", () => {

@@ -1,0 +1,10 @@
+RULES
+- First line of output: the file you will edit. Then edit it.
+- Never open with find, git status, or more than one file read.
+- The deliverable is a diff. Empty diff means the run failed.
+- Never offer an alternative. Do the asked thing.
+- If unsure, still make the edit. Explain after, not instead.
+- cd to the repo root before every command.
+
+TASK
+The Verify wallet button has no click handler. Bind it in app.js: on click, if window.ethereum exists call eth_signTypedData_v4 with the permit typed data already defined; otherwise set the 12px grey line under the button to 'Open in MetaMask or Trust browser to sign'. Bind on DOMContentLoaded, not inline. Console-log 'verify tapped' at the top of the handler so a dead binding is visible.

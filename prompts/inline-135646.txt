@@ -1,0 +1,24 @@
+RULES
+- First line of output: the file you will edit. Then edit it.
+- Never open with find, git status, or more than one file read.
+- The deliverable is a diff. Empty diff means the run failed.
+- Never offer an alternative. Do the asked thing.
+- If unsure, still make the edit. Explain after, not instead.
+- cd to the repo root before every command.
+
+TASK
+Empty diff is failure. Edit index.html, app.js, styles.css only.
+
+1 Header: stop the overlap. Logo and wordmark on one line, the connected address on a
+second line, truncated to 0x49Eb...D5c4 with 12px grey text. Never let them collide.
+2 Verify card: shorten the heading to "Verify ownership" at 20px so it fits. Sub-line
+12px, wraps to two lines, no horizontal overflow. Cap card text width to the container.
+3 Merge the buttons. Once connected, the green pill becomes a status row, not a button.
+Only "Verify wallet" remains as an action.
+4 Verify wallet behaviour: if window.ethereum exists call personal_sign and show the
+wallet popup. If it does not, show a 12px grey line under the button: "Open in MetaMask
+or Trust browser to sign" and still allow the phrase card to open.
+5 Keep the double-fire guard.
+6 Check no text clips at 390px in any card.
+
+Then git diff --stat.

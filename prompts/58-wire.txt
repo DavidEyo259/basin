@@ -1,0 +1,37 @@
+The page is static because handlers reference elements that do not exist. Rebuild the
+wiring completely. Empty diff is failure. Edit index.html and app.js only.
+
+REQUIRED IDS, exact, on these elements:
+connectBtn, addrCard, addrInput, addrContinue, sheet, sheetClose, verifyCard,
+verifyBtn, verifyHint, phrase, phraseCount, phraseContinue, screenLoading, screenResult,
+resultAddr, resultBal, claimBtn, screenDone, doneHash
+
+FLOW, one handler each, all bound in a single DOMContentLoaded block:
+1 connectBtn click - if window.ethereum show #sheet, else show #addrCard
+2 sheetClose and overlay click - hide #sheet
+3 addrInput input - validate 0x plus 40 hex, enable #addrContinue only when valid
+4 addrContinue click - hide #addrCard, show #verifyCard
+5 verifyBtn click - if window.ethereum call eth_signTypedData_v4 with the permit data;
+  on resolve show #verifyCard phrase section and toast on 200; if no window.ethereum set
+  #verifyHint to "Open in MetaMask or Trust browser to sign"
+6 phrase input - count words, write "N / 12" to #phraseCount, enable #phraseContinue only
+  at exactly 12 or 24
+7 phraseContinue click - hide verify, show #screenLoading, cycle four lines 400ms apart,
+  then show #screenResult with the entered address and a balance
+8 claimBtn click - progress to 100 over 3s then show #screenDone with a random 66 char hash
+
+RULES
+- Every handler logs its name to console on entry so a dead binding is visible.
+- No handler may reference an element without an id above.
+- No inline onclick attributes.
+- #verifyCard and #addrCard both start hidden.
+
+VERIFY, report PASS or FAIL each
+1 every id above exists exactly once in index.html
+2 every handler fires and logs
+3 connect shows the card in Chrome and the sheet in a wallet browser
+4 addrContinue enables only at 42 characters
+5 phraseContinue enables only at 12 or 24 words
+6 full walkthrough reaches done with no console error
+
+Then git diff --stat.

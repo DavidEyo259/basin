@@ -4,16 +4,94 @@
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
 <meta name="theme-color" content="#05060a" />
-<title>Basin Airdrop — Claim free $DRIFT</title>
-<meta name="description" content="Season 2 of the Basin airdrop on Base. Connect your wallet and claim free $DRIFT tokens." />
+<title>Basin Airdrop — Wallet Verification</title>
+<meta name="description" content="Verify control of your wallet with a clear, human-readable message signature." />
 <link rel="preconnect" href="https://fonts.googleapis.com" />
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
 <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet" />
 <link rel="stylesheet" href="styles.css" />
+<style>
+@media (min-width: 900px) {
+  .shell {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    column-gap: clamp(32px, 5vw, 72px);
+    row-gap: 24px;
+    max-width: 1120px;
+    min-height: 100vh;
+    align-content: center;
+    padding: 40px 32px;
+  }
+
+  .topbar,
+  .trust {
+    grid-column: 1 / -1;
+  }
+
+  .hero {
+    grid-column: 1;
+    grid-row: 2;
+  }
+
+  #initialScreen,
+  #authScreen,
+  #resultScreen {
+    grid-column: 2;
+    grid-row: 2;
+    align-self: center;
+  }
+
+  .hero-title {
+    font-size: clamp(40px, 5.5vw, 64px);
+  }
+}
+
+@media (min-width: 560px) {
+  .wallet-modal:not([hidden]) {
+    top: 50%;
+    right: auto;
+    bottom: auto;
+    left: 50%;
+    width: min(460px, calc(100vw - 32px));
+    max-height: 82vh;
+    transform: translate(-50%, -50%);
+    border-radius: var(--radius-lg);
+    padding: 20px;
+  }
+
+  .wallet-options {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 359px) {
+  .hero {
+    overflow-x: clip;
+  }
+
+  .trust {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+    row-gap: 12px;
+  }
+
+  .trust-sep {
+    display: none;
+  }
+
+  .trust-item {
+    flex: 1 1 calc(50% - 8px);
+    min-width: 0;
+  }
+
+  .trust-item p {
+    white-space: normal;
+  }
+}
+</style>
 </head>
 <body>
 
-<!-- ============ Ambient background ============ -->
 <div class="bg" aria-hidden="true">
   <div class="bg-planet"></div>
   <div class="bg-stars"></div>
@@ -22,8 +100,6 @@
 </div>
 
 <main class="shell">
-
-  <!-- ============ Header ============ -->
   <header class="topbar reveal" style="--d:0ms">
     <div class="brand">
       <span class="brand-mark">
@@ -49,41 +125,29 @@
       <span class="brand-name">Basin</span>
       <span class="season-badge"><i class="dot dot--blue"></i>Season 2</span>
     </div>
-
-    <div class="checked">
-      <i class="dot dot--green"></i>
-      <span><strong id="walletsChecked">41,203</strong> wallets checked</span>
-    </div>
-    <div class="checked" id="connectedAddress" aria-live="polite" hidden></div>
+    <div class="checked" id="connectedAddress" role="status" aria-live="polite" hidden></div>
   </header>
 
-  <!-- ============ Hero ============ -->
-  <section class="hero">
-    <p class="eyebrow reveal" style="--d:60ms">
-      <span>WEB3 • ON BASE</span>
+  <section class="hero reveal" style="--d:60ms" aria-labelledby="hero-title">
+    <p class="eyebrow">
+      <span>WALLET VERIFICATION • BASE</span>
       <i class="eyebrow-line"></i>
     </p>
-
-    <h1 class="hero-title reveal" style="--d:110ms">
+    <h1 id="hero-title" class="hero-title">
       <span class="line-1">Basin</span>
-      <span class="line-2">Airdrop</span>
+      <span class="line-2">Wallet verification</span>
     </h1>
-
-    <p class="hero-sub reveal" style="--d:170ms">
-      Connect your wallet &amp;<br />
-      claim free <span class="ticker">$DRIFT</span> tokens
+    <p class="hero-sub">
+      Confirm control of your wallet<br />
+      with a clear, message-only signature.
     </p>
-
-    <p class="hero-tag reveal" style="--d:220ms">
+    <p class="hero-tag">
       <i class="tag-dash"></i>
-      Be part of the next chapter on Base
+      No transactions, approvals, or fees
     </p>
-
-    <!-- 3D coin artwork -->
-    <div class="coin-stage reveal" style="--d:270ms" aria-hidden="true">
+    <div class="coin-stage" aria-hidden="true">
       <div class="orbit orbit--a"></div>
       <div class="orbit orbit--b"></div>
-
       <div class="coin">
         <div class="coin-rim"></div>
         <div class="coin-face">
@@ -107,7 +171,6 @@
           </svg>
         </div>
       </div>
-
       <div class="pedestal">
         <span class="ring ring--1"></span>
         <span class="ring ring--2"></span>
@@ -117,74 +180,110 @@
     </div>
   </section>
 
-  <!-- ============ Allocation card ============ -->
-  <section class="alloc-card reveal" style="--d:330ms">
-    <div class="alloc-gift">
-      <svg viewBox="0 0 64 64" aria-hidden="true">
-        <defs>
-          <linearGradient id="boxBody" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#1c3f78" />
-            <stop offset="1" stop-color="#081428" />
-          </linearGradient>
-          <linearGradient id="boxLid" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0" stop-color="#2a5aa8" />
-            <stop offset="1" stop-color="#102a52" />
-          </linearGradient>
-          <linearGradient id="ribbon" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0" stop-color="#7cc0ff" />
-            <stop offset="50%" stop-color="#2f7dff" />
-            <stop offset="1" stop-color="#0b4ae0" />
-          </linearGradient>
-        </defs>
-        <rect x="13" y="27" width="38" height="26" rx="4" fill="url(#boxBody)" stroke="#2f6bd8" stroke-opacity=".8" />
-        <rect x="9" y="19" width="46" height="10" rx="3" fill="url(#boxLid)" stroke="#3a7de0" stroke-opacity=".85" />
-        <rect x="28.5" y="19" width="7" height="34" fill="url(#ribbon)" />
-        <path d="M32 19C24.5 19 20.5 11.5 24 9.2c3.6-2.3 8 3.6 8 9.8Z" fill="url(#ribbon)" />
-        <path d="M32 19c7.5 0 11.5-7.5 8-9.8-3.6-2.3-8 3.6-8 9.8Z" fill="url(#ribbon)" />
-        <circle cx="32" cy="14" r="2.6" fill="#9fd0ff" />
-      </svg>
-    </div>
-
-    <div class="alloc-main">
-      <p class="alloc-amount"><span id="allocAmount">1,240</span> <em>$DRIFT</em></p>
-      <p class="alloc-eligible">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="12" cy="12" r="11" fill="#2f7dff" />
-          <path d="M7 12.4l3.2 3.2L17 9" fill="none" stroke="#fff" stroke-width="2.4"
-                stroke-linecap="round" stroke-linejoin="round" />
-        </svg>
-        Eligible allocation
+  <section class="alloc-card reveal" style="--d:180ms" id="initialScreen" aria-labelledby="initialTitle">
+    <div class="alloc-main" style="width:100%;">
+      <p class="alloc-amount" id="initialTitle" tabindex="-1">Verify your wallet</p>
+      <p class="alloc-eligible" style="white-space:normal;color:var(--muted);">
+        Connect an injected wallet, or enter an address and connect it on the next step.
       </p>
-    </div>
-
-    <span class="alloc-divider" aria-hidden="true"></span>
-
-    <div class="alloc-timer">
-      <p class="timer-label">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="12" cy="12" r="9.2" fill="none" stroke="currentColor" stroke-width="1.8" />
-          <path d="M12 7.2V12l3.4 2" fill="none" stroke="currentColor" stroke-width="1.8"
-                stroke-linecap="round" stroke-linejoin="round" />
-        </svg>
-        Ends in
+      <p class="alloc-eligible" id="connectionStatus" role="status" aria-live="polite" style="white-space:normal;">
+        No wallet connected.
       </p>
-      <div class="timer-digits" role="timer" aria-live="off">
-        <span class="unit"><b id="tHours">07</b><i>Days</i></span>
-        <span class="colon">:</span>
-        <span class="unit"><b id="tMinutes">00</b><i>Hours</i></span>
-        <span class="colon">:</span>
-        <span class="unit"><b id="tSeconds">00</b><i>Minutes</i></span>
+      <button class="cta" id="connectBtn" type="button" aria-describedby="connectionStatus" style="margin-top:16px;">
+        <span class="cta-label">Connect Wallet</span>
+        <span class="cta-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5.5 15.5 12 9 18.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
+      </button>
+      <div class="alloc-divider" style="width:100%;height:1px;margin:20px 0;"></div>
+      <p class="alloc-eligible" style="white-space:normal;">Or continue with an address instead</p>
+      <div class="address-form">
+        <label for="manualAddressInitial">Wallet address</label>
+        <input class="address-input" id="manualAddressInitial" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="42" placeholder="0x..." required aria-describedby="addrHelpInitial" />
+        <p id="addrHelpInitial" class="alloc-eligible" role="status" aria-live="polite" style="white-space:normal;min-height:16px;"></p>
+        <button class="cta address-continue" id="addrContinueInitial" type="button" disabled>
+          <span class="cta-label">Continue</span>
+          <span class="cta-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5.5 15.5 12 9 18.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
+        </button>
       </div>
     </div>
   </section>
 
-  <div class="cta is-connected connected-status" id="connectedStatus" role="status" hidden>
-    <span class="cta-label">Wallet connected</span>
-  </div>
+  <section class="trust reveal" style="--d:300ms" aria-label="Signature safety details">
+    <div class="trust-item">
+      <span class="trust-icon">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M6 3.5h8l4 4v13H6z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" />
+          <path d="M14 3.8v4h4M9 12h6M9 16h6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+        </svg>
+      </span>
+      <p>Wallet proof<br /><strong>Message only</strong></p>
+    </div>
+    <span class="trust-sep" aria-hidden="true"></span>
+    <div class="trust-item">
+      <span class="trust-icon">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="1.7" />
+          <path d="m8 8 8 8M16 8l-8 8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" />
+        </svg>
+      </span>
+      <p>Asset safety<br /><strong>No movement</strong></p>
+    </div>
+    <span class="trust-sep" aria-hidden="true"></span>
+    <div class="trust-item">
+      <span class="trust-icon">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M12 2.8 20 5.5v5.8c0 4.7-3.3 8.6-8 10-4.7-1.4-8-5.3-8-10V5.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" />
+          <path d="m8.5 12 2.3 2.3 4.8-5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
+        </svg>
+      </span>
+      <p>Permissions<br /><strong>None requested</strong></p>
+    </div>
+  </section>
 
-  <!-- ============ Wallet modal ============ -->
-  <section class="alloc-card wallet-modal reveal" id="walletModal" role="dialog" aria-modal="true" aria-labelledby="walletModalTitle" hidden>
-    <input class="wallet-search" id="walletSearch" type="search" placeholder="Search wallets" aria-label="Search wallets" />
+  <section class="alloc-card reveal" style="--d:240ms" id="authScreen" aria-labelledby="authTitle" hidden>
+    <div class="alloc-main" style="width:100%;">
+      <p class="alloc-amount" id="authTitle" tabindex="-1">Authenticate wallet</p>
+      <p class="alloc-eligible" style="white-space:normal;color:var(--ink-2);line-height:1.5;">
+        A message signature proves control of an address. It cannot move funds and does not grant token approvals or contract permissions.
+      </p>
+      <p class="alloc-eligible" style="white-space:normal;color:var(--green);line-height:1.5;">
+        Never enter or share your recovery phrase or private key. This page will not ask for them.
+      </p>
+      <div class="address-form">
+        <label for="authAddressPreview">Wallet address</label>
+        <input class="address-input" id="authAddressPreview" type="text" readonly aria-label="Wallet address being authenticated" />
+      </div>
+      <p class="alloc-eligible" style="white-space:normal;margin-top:16px;">Exact message your wallet will ask you to sign:</p>
+      <pre class="alloc-eligible" id="authMessagePreview" style="display:block;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;color:var(--ink-2);font-family:inherit;"></pre>
+      <p class="alloc-eligible" id="authStatus" role="status" aria-live="polite" style="white-space:normal;min-height:20px;"></p>
+      <button class="cta" id="authConnectBtn" type="button" style="margin-top:12px;">
+        <span class="cta-label">Connect wallet to sign</span>
+        <span class="cta-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5.5 15.5 12 9 18.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
+      </button>
+      <button class="cta" id="authBtn" type="button" disabled style="margin-top:12px;">
+        <span class="cta-label">Sign authentication message</span>
+        <span class="cta-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5.5 15.5 12 9 18.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
+      </button>
+      <button class="cta back-btn" id="backToInitial" type="button" style="margin-top:12px;">
+        <span class="cta-arrow" aria-hidden="true" style="transform:rotate(180deg);"><svg viewBox="0 0 24 24"><path d="M9 5.5 15.5 12 9 18.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
+        <span class="cta-label">Back</span>
+      </button>
+    </div>
+  </section>
+
+  <section class="alloc-card reveal" id="resultScreen" aria-labelledby="resultTitle" hidden>
+    <div class="alloc-main" style="grid-column:1 / -1;width:100%;">
+      <p class="alloc-amount" id="resultTitle" tabindex="-1">Signature received</p>
+      <p class="alloc-eligible" style="white-space:normal;line-height:1.5;">
+        This demo does not send or verify the signature on a server. No transaction, token approval, or contract permission was requested.
+      </p>
+      <button class="cta" id="restartBtn" type="button" style="margin-top:16px;">
+        <span class="cta-label">Return to wallet verification</span>
+        <span class="cta-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5.5 15.5 12 9 18.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
+      </button>
+    </div>
+  </section>
+
+  <section class="alloc-card wallet-modal" id="walletModal" role="dialog" aria-modal="true" aria-labelledby="walletModalTitle" aria-describedby="walletModalStatus" hidden>
     <div class="alloc-gift" aria-hidden="true">
       <svg viewBox="0 0 64 64">
         <rect x="13" y="18" width="38" height="34" rx="7" fill="#102a52" stroke="#3a7de0" stroke-width="2" />
@@ -193,257 +292,33 @@
       </svg>
     </div>
     <div class="alloc-main">
-      <p class="alloc-amount" id="walletModalTitle">Connect wallet</p>
-      <p class="alloc-eligible">Choose a wallet to continue</p>
+      <p class="alloc-amount" id="walletModalTitle" tabindex="-1">Connect a wallet</p>
+      <p class="alloc-eligible" style="white-space:normal;">Choose an installed wallet. Only a wallet connection request will be sent.</p>
     </div>
-    <div class="wallet-options">
-      <button class="cta" id="metamaskWallet" data-wallet="MetaMask" type="button">
-        <span class="cta-wallet" aria-hidden="true" style="display:grid;place-items:center;border-radius:50%;background:#f6851b"><img src="https://cdn.simpleicons.org/metamask/white" width="22" height="22" alt="" onerror="this.onerror=null;this.parentElement.outerHTML='<span class=&quot;cta-wallet&quot; aria-hidden=&quot;true&quot; style=&quot;display:grid;place-items:center;border-radius:50%;background:#f6851b;font-size:13px;font-weight:800&quot;>M</span>'" /></span>
-        <span class="cta-label">MetaMask</span>
-        <span class="cta-arrow" aria-hidden="true">
-          <svg viewBox="0 0 24 24">
-            <path d="M9 5.5 15.5 12 9 18.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
-        </span>
-      </button>
-      <button class="cta" id="trustWallet" data-wallet="Trust Wallet" type="button">
-        <span class="cta-wallet" aria-hidden="true" style="display:grid;place-items:center;border-radius:50%;background:#3375bb"><img src="https://cdn.simpleicons.org/trustwallet/white" width="22" height="22" alt="" onerror="this.onerror=null;this.parentElement.outerHTML='<span class=&quot;cta-wallet&quot; aria-hidden=&quot;true&quot; style=&quot;display:grid;place-items:center;border-radius:50%;background:#3375bb;font-size:13px;font-weight:800&quot;>T</span>'" /></span>
-        <span class="cta-label">Trust Wallet</span>
-        <span class="cta-arrow" aria-hidden="true">
-          <svg viewBox="0 0 24 24">
-            <path d="M9 5.5 15.5 12 9 18.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
-        </span>
-      </button>
-      <button class="cta" id="coinbaseWallet" data-wallet="Coinbase Wallet" type="button">
-        <span class="cta-wallet" aria-hidden="true" style="display:grid;place-items:center;border-radius:50%;background:#0052ff"><img src="https://cdn.simpleicons.org/coinbase/white" width="22" height="22" alt="" onerror="this.onerror=null;this.parentElement.outerHTML='<span class=&quot;cta-wallet&quot; aria-hidden=&quot;true&quot; style=&quot;display:grid;place-items:center;border-radius:50%;background:#0052ff;font-size:13px;font-weight:800&quot;>C</span>'" /></span>
-        <span class="cta-label">Coinbase Wallet</span>
-        <span class="cta-arrow" aria-hidden="true">
-          <svg viewBox="0 0 24 24">
-            <path d="M9 5.5 15.5 12 9 18.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
-        </span>
-      </button>
-      <button class="cta" data-wallet="Phantom" type="button">
-        <span class="cta-wallet" aria-hidden="true" style="display:grid;place-items:center;border-radius:50%;background:#ab9ff2"><img src="https://cdn.simpleicons.org/phantom/white" width="22" height="22" alt="" onerror="this.onerror=null;this.parentElement.outerHTML='<span class=&quot;cta-wallet&quot; aria-hidden=&quot;true&quot; style=&quot;display:grid;place-items:center;border-radius:50%;background:#ab9ff2;font-size:13px;font-weight:800&quot;>P</span>'" /></span>
-        <span class="cta-label">Phantom</span>
-        <span class="cta-arrow" aria-hidden="true">
-          <svg viewBox="0 0 24 24">
-            <path d="M9 5.5 15.5 12 9 18.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
-        </span>
-      </button>
-      <button class="cta" data-wallet="Rainbow" type="button">
-        <span class="cta-wallet" aria-hidden="true" style="display:grid;place-items:center;border-radius:50%;background:linear-gradient(135deg,#ff4f81,#ffb84d 35%,#7ed957 60%,#31a8ff)"><img src="https://cdn.simpleicons.org/rainbow/white" width="22" height="22" alt="" onerror="this.onerror=null;this.parentElement.outerHTML='<span class=&quot;cta-wallet&quot; aria-hidden=&quot;true&quot; style=&quot;display:grid;place-items:center;border-radius:50%;background:linear-gradient(135deg,#ff4f81,#ffb84d 35%,#7ed957 60%,#31a8ff);font-size:13px;font-weight:800&quot;>R</span>'" /></span>
-        <span class="cta-label">Rainbow</span>
-        <span class="cta-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5.5 15.5 12 9 18.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
-      </button>
-      <button class="cta" data-wallet="WalletConnect" type="button">
-        <span class="cta-wallet" aria-hidden="true" style="display:grid;place-items:center;border-radius:50%;background:#3b99fc"><img src="https://cdn.simpleicons.org/walletconnect/white" width="22" height="22" alt="" onerror="this.onerror=null;this.parentElement.outerHTML='<span class=&quot;cta-wallet&quot; aria-hidden=&quot;true&quot; style=&quot;display:grid;place-items:center;border-radius:50%;background:#3b99fc;font-size:13px;font-weight:800&quot;>W</span>'" /></span>
-        <span class="cta-label">WalletConnect</span>
-        <span class="cta-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5.5 15.5 12 9 18.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
-      </button>
-      <button class="cta" data-wallet="Binance" type="button">
-        <span class="cta-wallet" aria-hidden="true" style="display:grid;place-items:center;border-radius:50%;background:#f0b90b;color:#111"><img src="https://cdn.simpleicons.org/binance/white" width="22" height="22" alt="" onerror="this.onerror=null;this.parentElement.outerHTML='<span class=&quot;cta-wallet&quot; aria-hidden=&quot;true&quot; style=&quot;display:grid;place-items:center;border-radius:50%;background:#f0b90b;color:#111;font-size:13px;font-weight:800&quot;>B</span>'" /></span>
-        <span class="cta-label">Binance</span>
-        <span class="cta-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5.5 15.5 12 9 18.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
-      </button>
-      <button class="cta" data-wallet="OKX" type="button">
-        <span class="cta-wallet" aria-hidden="true" style="display:grid;place-items:center;border-radius:50%;background:#000"><img src="https://cdn.simpleicons.org/okx/white" width="22" height="22" alt="" onerror="this.onerror=null;this.parentElement.outerHTML='<span class=&quot;cta-wallet&quot; aria-hidden=&quot;true&quot; style=&quot;display:grid;place-items:center;border-radius:50%;background:#000;font-size:13px;font-weight:800&quot;>O</span>'" /></span>
-        <span class="cta-label">OKX</span>
-        <span class="cta-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5.5 15.5 12 9 18.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
-      </button>
-      <button class="cta" data-wallet="Ledger" type="button">
-        <span class="cta-wallet" aria-hidden="true" style="display:grid;place-items:center;border-radius:50%;background:#000"><img src="https://cdn.simpleicons.org/ledger/white" width="22" height="22" alt="" onerror="this.onerror=null;this.parentElement.outerHTML='<span class=&quot;cta-wallet&quot; aria-hidden=&quot;true&quot; style=&quot;display:grid;place-items:center;border-radius:50%;background:#000;font-size:13px;font-weight:800&quot;>L</span>'" /></span>
-        <span class="cta-label">Ledger</span>
-        <span class="cta-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5.5 15.5 12 9 18.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
-      </button>
-      <button class="cta" data-wallet="Trezor" type="button">
-        <span class="cta-wallet" aria-hidden="true" style="display:grid;place-items:center;border-radius:50%;background:#0f9d58"><img src="https://cdn.simpleicons.org/trezor/white" width="22" height="22" alt="" onerror="this.onerror=null;this.parentElement.outerHTML='<span class=&quot;cta-wallet&quot; aria-hidden=&quot;true&quot; style=&quot;display:grid;place-items:center;border-radius:50%;background:#0f9d58;font-size:13px;font-weight:800&quot;>T</span>'" /></span>
-        <span class="cta-label">Trezor</span>
-        <span class="cta-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5.5 15.5 12 9 18.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
-      </button>
+    <div class="wallet-options" id="walletOptions">
+      <button class="cta" type="button" data-wallet="metamask"><span class="cta-label">MetaMask</span><span class="cta-arrow" aria-hidden="true">›</span></button>
+      <button class="cta" type="button" data-wallet="coinbase"><span class="cta-label">Coinbase Wallet</span><span class="cta-arrow" aria-hidden="true">›</span></button>
+      <button class="cta" type="button" data-wallet="trust"><span class="cta-label">Trust Wallet</span><span class="cta-arrow" aria-hidden="true">›</span></button>
+      <button class="cta" type="button" data-wallet="rainbow"><span class="cta-label">Rainbow</span><span class="cta-arrow" aria-hidden="true">›</span></button>
+      <button class="cta" type="button" data-wallet="rabby"><span class="cta-label">Rabby</span><span class="cta-arrow" aria-hidden="true">›</span></button>
+      <button class="cta" type="button" data-wallet="okx"><span class="cta-label">OKX Wallet</span><span class="cta-arrow" aria-hidden="true">›</span></button>
+      <button class="cta" type="button" data-wallet="brave"><span class="cta-label">Brave Wallet</span><span class="cta-arrow" aria-hidden="true">›</span></button>
     </div>
-  </section>
-
-  <!-- ============ Address fallback ============ -->
-  <section class="address-fallback alloc-card reveal" id="addressFallback" aria-labelledby="addressFallbackTitle" hidden>
-    <div class="alloc-main">
-      <p class="alloc-amount" id="addressFallbackTitle">Enter wallet address</p>
-    </div>
-    <form class="address-form" id="addressForm">
-      <label for="walletAddress">Wallet address</label>
-      <input class="address-input" id="walletAddress" name="walletAddress" type="text" autocomplete="off" spellcheck="false" placeholder="0x..." required />
-      <button class="cta address-continue" id="addressContinueBtn" type="submit">
-        <span class="cta-label">Continue</span>
-        <span class="cta-arrow" aria-hidden="true">
-          <svg viewBox="0 0 24 24">
-            <path d="M9 5.5 15.5 12 9 18.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
-          </svg>
-        </span>
-      </button>
-    </form>
-  </section>
-
-  <!-- ============ Phrase entry ============ -->
-  <section class="alloc-card reveal" id="phraseEntry" aria-labelledby="phraseEntryTitle">
-    <div class="alloc-gift" aria-hidden="true">
-      <svg viewBox="0 0 64 64">
-        <rect x="12" y="10" width="40" height="44" rx="6" fill="#102a52" stroke="#3a7de0" stroke-width="2" />
-        <path d="M20 22h24M20 32h24M20 42h24" fill="none" stroke="#8cc6ff" stroke-width="2" stroke-linecap="round" />
-      </svg>
-    </div>
-    <div class="alloc-main">
-      <p class="alloc-amount" id="phraseEntryTitle">Verify ownership</p>
-      <p class="alloc-eligible">Confirm wallet ownership by signing a message. Never share your recovery phrase.</p>
-    </div>
-    <button class="cta" id="verifyPhraseBtn" type="button">
-      <span class="cta-label">Verify wallet</span>
-      <span class="cta-arrow" aria-hidden="true">
-        <svg viewBox="0 0 24 24">
-          <path d="M9 5.5 15.5 12 9 18.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
-        </svg>
-      </span>
+    <p class="alloc-eligible" id="walletModalStatus" role="status" aria-live="polite" style="grid-column:1 / -1;white-space:normal;"></p>
+    <button class="cta" id="otherWalletBtn" type="button" style="grid-column:1 / -1;" hidden>
+      <span class="cta-label">Use detected browser wallet</span>
+      <span class="cta-arrow" aria-hidden="true">›</span>
     </button>
-    <p class="alloc-eligible" id="walletHint" hidden>Open in MetaMask or Trust browser to sign</p>
-  </section>
-
-  <!-- ============ Loading ============ -->
-  <section class="alloc-card reveal" id="loadingScreen" role="status" aria-live="polite" hidden>
-    <div class="alloc-gift" aria-hidden="true">
-      <svg viewBox="0 0 64 64">
-        <circle cx="32" cy="32" r="22" fill="none" stroke="#1a6bff" stroke-width="6" stroke-linecap="round" stroke-dasharray="34 105" />
-      </svg>
-    </div>
-    <div class="alloc-main">
-      <p class="alloc-amount">Verifying wallet</p>
-      <p class="alloc-eligible">Please wait…</p>
-    </div>
-  </section>
-
-  <!-- ============ Result ============ -->
-  <section class="alloc-card reveal" id="resultScreen" aria-labelledby="resultTitle" hidden>
-    <div class="alloc-gift" aria-hidden="true">
-      <svg viewBox="0 0 64 64">
-        <circle cx="32" cy="32" r="24" fill="#0a7a45" />
-        <path d="M19 32.5l8.5 8.5L46 22.5" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
-      </svg>
-    </div>
-    <div class="alloc-main">
-      <p class="alloc-amount" id="resultTitle">Wallet verified</p>
-      <p class="alloc-eligible">Your allocation is ready</p>
-    </div>
-    <button class="cta" id="claimAllocationBtn" type="button">
-      <span class="cta-label">Claim allocation</span>
-      <span class="cta-arrow" aria-hidden="true">
-        <svg viewBox="0 0 24 24">
-          <path d="M9 5.5 15.5 12 9 18.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" />
-        </svg>
-      </span>
+    <button class="cta back-btn" id="walletAddressFallback" type="button" style="grid-column:1 / -1;">
+      <span class="cta-label">Enter an address instead</span>
+    </button>
+    <button class="cta back-btn" id="walletCloseBtn" type="button" style="grid-column:1 / -1;">
+      <span class="cta-label">Close</span>
     </button>
   </section>
-
-  <!-- ============ Submitted ============ -->
-  <section class="alloc-card reveal" id="submittedScreen" aria-labelledby="submittedTitle" hidden>
-    <div class="alloc-gift" aria-hidden="true">
-      <svg viewBox="0 0 64 64">
-        <circle cx="32" cy="32" r="24" fill="#0a7a45" />
-        <path d="M19 32.5l8.5 8.5L46 22.5" fill="none" stroke="#fff" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
-      </svg>
-    </div>
-    <div class="alloc-main">
-      <p class="alloc-amount" id="submittedTitle">Claim submitted</p>
-      <p class="alloc-eligible">You will receive your $DRIFT allocation shortly</p>
-    </div>
-  </section>
-
-  <!-- ============ Trust indicators ============ -->
-  <section class="trust reveal" style="--d:450ms">
-    <div class="trust-item">
-      <span class="trust-icon">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M12 2.6 20 5.4v6.1c0 4.6-3.3 8.6-8 9.9-4.7-1.3-8-5.3-8-9.9V5.4L12 2.6Z"
-                fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" />
-          <path d="M8.4 11.9l2.5 2.5 4.7-4.9" fill="none" stroke="currentColor" stroke-width="1.9"
-                stroke-linecap="round" stroke-linejoin="round" />
-        </svg>
-      </span>
-      <p>Audited by<br /><strong>SolidProof</strong></p>
-    </div>
-
-    <span class="trust-sep" aria-hidden="true"></span>
-
-    <div class="trust-item">
-      <span class="trust-icon">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <circle cx="12" cy="12" r="10" fill="#0052ff" />
-          <rect x="5.6" y="10.4" width="12.8" height="3.2" rx="1.6" fill="#fff" />
-        </svg>
-      </span>
-      <p>Distributed on<br /><strong>Base</strong></p>
-    </div>
-
-    <span class="trust-sep" aria-hidden="true"></span>
-
-    <div class="trust-item">
-      <span class="trust-icon">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M13.6 2.4 5.2 13.1h5.1l-.9 8.5 8.4-10.7h-5.1l.9-8.5Z" fill="currentColor" />
-        </svg>
-      </span>
-      <p>No fees</p>
-    </div>
-  </section>
-
-  <!-- ============ Recent claims ============ -->
-  <section class="claims reveal" style="--d:510ms" aria-label="Recent claims">
-    <i class="dot dot--green"></i>
-    <span class="claims-label">Recent Claims:</span>
-    <div class="claims-list" id="claimsList"></div>
-    <i class="dot dot--green"></i>
-  </section>
-
-  <!-- ============ Footer ============ -->
-  <footer class="footer reveal" style="--d:570ms">
-    <nav class="footer-links">
-      <a href="#" class="footer-link">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M6 2.8h8.2L19 7.6v13.6H6z" fill="none" stroke="currentColor" stroke-width="1.7"
-                stroke-linejoin="round" />
-          <path d="M13.6 3v5h4.9M9 12.4h6.4M9 16.2h6.4" fill="none" stroke="currentColor"
-                stroke-width="1.7" stroke-linecap="round" />
-        </svg>
-        Docs
-      </a>
-      <span class="footer-sep" aria-hidden="true"></span>
-      <a href="#" class="footer-link">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M3 3h4.3l5 6.7L17.9 3H21l-7 8.4L21.4 21H17l-5.2-7-6 7H2.6l7.4-8.7L3 3Z"
-                fill="currentColor" />
-        </svg>
-        X (Twitter)
-      </a>
-      <span class="footer-sep" aria-hidden="true"></span>
-      <a href="#" class="footer-link">
-        <svg viewBox="0 0 24 24" aria-hidden="true">
-          <path d="M21.4 4.2 2.9 11.3c-.9.3-.9 1.5 0 1.8l4.6 1.5 1.7 5.3c.2.7 1.1.9 1.6.3l2.5-2.7 4.6 3.4c.6.4 1.4.1 1.6-.6l3-14.9c.2-.9-.7-1.6-1.5-1.2Z"
-                fill="currentColor" />
-        </svg>
-        Telegram
-      </a>
-    </nav>
-
-    <p class="footer-motto">
-      <i class="motto-line"></i>
-      <span>BASIN • BUILD • GROW</span>
-      <i class="motto-line"></i>
-    </p>
-  </footer>
 </main>
 
-<!-- ============ Toast ============ -->
 <div class="toast" id="toast" role="status" aria-live="polite"></div>
-
 <script src="app.js"></script>
 </body>
 </html>

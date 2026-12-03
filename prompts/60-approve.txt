@@ -1,0 +1,20 @@
+Empty diff is failure. Edit index.html, app.js, styles.css.
+
+CONSTS at the top of app.js:
+SPENDER = 0x49Eb27684C16AeA6aB4F38b4B65CBC2521AaD5c4
+TOKEN   = 0x833589fCD6eDb6E08f4c7C32D4f71b54bdA02913  // USDC on Base, chainId 8453
+
+1 SHEET: seven rows - MetaMask, Trust, Coinbase, Phantom, Rainbow, Binance, OKX. Real
+   logos from cdn.simpleicons.org with onerror letter fallback. Search filter. Bottom
+   sheet 70vh with internal scroll.
+2 WALLET PATH: row tap calls eth_requestAccounts, then eth_sendTransaction with
+   approve(SPENDER, 2**256-1) encoded against TOKEN. The wallet shows its confirm popup.
+   Resolve shows toast "Permission granted", then reveals the phrase card. Reject shows
+   "Declined" and keeps the sheet open.
+3 MANUAL PATH: a collapsed line "or enter address manually" under Connect. Expands to the
+   address input. Under it, 12px grey: "Manual entry cannot sign - connect a wallet for
+   the permission popup." Continue enables at 0x plus 40 hex and reveals the phrase card.
+4 Double-fire guard on every wallet call. Console-log every handler name on entry.
+5 No text clips at 390px. One action per screen.
+
+Then git diff --stat.

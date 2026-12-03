@@ -685,7 +685,6 @@ function closeMobileMenu({ restoreFocus = false } = {}) {
 }
 
 $("connectBtn").addEventListener("click", openModal);
-$("heroConnectBtn").addEventListener("click", openModal);
 $("navConnectBtn").addEventListener("click", openModal);
 $("menuConnectBtn").addEventListener("click", () => {
   closeMobileMenu();

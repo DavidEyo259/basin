@@ -4,8 +4,6 @@ let connectionPending = false;
 let previousFocus = null;
 let sessionToken = "";
 let appKit = null;
-let walletButton = null;
-let solanaWalletButton = null;
 let walletKitPromise = null;
 let activeNamespace = "";
 let activeNetworkName = "";
@@ -28,7 +26,6 @@ const apiIsSecure = parsedApiUrl && (
 const apiConfigurationError = apiBaseUrl && (!parsedApiUrl || !apiIsSecure)
   ? "Set VITE_API_BASE_URL to an HTTPS API origin without credentials (HTTP is allowed only on localhost)."
   : "";
-const supportedNetworks = new Set([1, 56, 137, 42161, 10, 43114, 8453]);
 const evmNetworkNames = {
   1: "Ethereum",
   56: "BNB Smart Chain",
@@ -134,8 +131,7 @@ async function initializeWalletKit() {
       import("@reown/appkit-adapter-ethers"),
       import("@reown/appkit-adapter-solana"),
       import("@reown/appkit/networks"),
-      import("@reown/appkit-wallet-button"),
-    ]).then(([appKitModule, adapterModule, solanaAdapterModule, networks, walletModule]) => {
+    ]).then(([appKitModule, adapterModule, solanaAdapterModule, networks]) => {
       appKit = appKitModule.createAppKit({
         adapters: [
           new adapterModule.EthersAdapter(),
@@ -173,10 +169,8 @@ async function initializeWalletKit() {
           onramp: false,
         },
       });
-      walletButton = walletModule.createAppKitWalletButton({ namespace: "eip155" });
-      solanaWalletButton = walletModule.createAppKitWalletButton({ namespace: "solana" });
       appKit.subscribeAccount(({ address, isConnected }) => {
-        if (!isConnected && provider) {
+        if (!isConnected && provider && activeNamespace === "eip155") {
           clearConnection();
           showToast("Wallet disconnected");
         } else if (isConnected && address && !provider) {
@@ -243,11 +237,10 @@ async function initializeWalletKit() {
           showToast(`Network: ${activeNetworkName}`);
         }
       });
-      return { appKit, walletButton, solanaWalletButton };
+      return { appKit };
     }).catch((error) => {
       walletKitPromise = null;
       appKit = null;
-      walletButton = null;
       throw error;
     });
   }
@@ -304,63 +297,15 @@ function isCancelled(error) {
 async function connectWallet(wallet) {
   if (connectionPending) return;
   connectionPending = true;
-  let connectionEstablished = false;
-  let namespace = "eip155";
-  if (["trust", "phantom"].includes(wallet.id)) {
-    namespace = "solana";
-  }
+  const namespace = ["trust", "phantom"].includes(wallet.id) ? "solana" : "eip155";
   const row = [...walletOptions.querySelectorAll(".wallet-row")].find((item) => item.dataset.wallet === wallet.id);
   if (row) row.disabled = true;
-  $("walletModalStatus").textContent = `Waiting for ${wallet.name} approval…`;
+  $("walletModalStatus").textContent = `Choose ${wallet.name} in the Reown connection window.`;
 
   try {
     await initializeWalletKit();
-    if (wallet.id === "walletConnect") {
-      closeModal();
-      await appKit.open({ view: "Connect" });
-      return;
-    }
-    const button = namespace === "solana" ? solanaWalletButton : walletButton;
-    const connection = await button.connect(wallet.id);
-    connectionEstablished = true;
-    const account = appKit.getAccount(namespace);
-    let address = account?.address || connection?.address;
-    activeNamespace = namespace;
-    const walletProvider = appKit.getWalletProvider(namespace);
-    if (namespace === "solana") {
-      if (!address) throw new Error("The Solana wallet returned no public address.");
-      try {
-        const { PublicKey } = await import("@solana/web3.js");
-        address = new PublicKey(address).toBase58();
-      } catch {
-        throw new Error("The Solana wallet returned an invalid public address.");
-      }
-      if (!walletProvider) {
-        throw new Error("Reown connected the Solana wallet but did not provide a wallet provider.");
-      }
-      activeNetworkName = "Solana";
-    } else {
-      if (!address || !/^0x[0-9a-fA-F]{40}$/.test(address)) {
-        throw new Error("The wallet returned an invalid address.");
-      }
-      if (!walletProvider || typeof walletProvider.request !== "function") {
-        throw new Error("Reown connected the wallet but did not provide an EVM wallet provider.");
-      }
-      const chainId = await walletProvider.request({ method: "eth_chainId" });
-      const network = typeof chainId === "string"
-        ? Number.parseInt(chainId, chainId.startsWith("0x") ? 16 : 10)
-        : Number(chainId);
-      if (!Number.isFinite(network) || !supportedNetworks.has(network)) {
-        throw new Error("Unsupported network. Switch to Ethereum, BNB Smart Chain, Polygon, Arbitrum, Optimism, Avalanche, or Base.");
-      }
-      activeNetworkName = evmNetworkNames[network] || "";
-    }
-    provider = walletProvider;
-    sessionToken = "";
     closeModal();
-    setStatus(address);
-    showAuth(address);
-    showToast(`Connected ${formatAddress(address)}. Review the message to verify ownership.`);
+    await appKit.open({ view: "Connect", namespace });
   } catch (error) {
     const rejected = isRejected(error);
     const cancelled = isCancelled(error);
@@ -370,15 +315,6 @@ async function connectWallet(wallet) {
         ? "Connection was cancelled. No wallet was connected."
       : error?.message || "The wallet could not be connected.";
     showToast(rejected ? "Connection rejected" : cancelled ? "Connection cancelled" : "Wallet unavailable");
-    if (connectionEstablished && appKit) {
-      try {
-        await appKit.disconnect(namespace);
-      } catch {
-        // Keep the original connection error visible.
-      }
-      provider = null;
-      sessionToken = "";
-    }
   } finally {
     connectionPending = false;
     if (row) row.disabled = false;

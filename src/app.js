@@ -187,7 +187,7 @@ async function initializeWalletKit() {
           url: window.location.origin,
           icons: [],
         },
-        enableCoinbase: false,
+        enableCoinbase: true,
         features: {
           analytics: false,
           email: false,

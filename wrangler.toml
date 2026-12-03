@@ -1,0 +1,4 @@
+pages_build_output_dir = "dist"
+
+[vars]
+VITE_REOWN_PROJECT_ID = "e91e29e5aeac7888a71f184e167291fd"

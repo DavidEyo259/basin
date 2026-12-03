@@ -12,6 +12,8 @@ npm run dev
 
 Set `VITE_REOWN_PROJECT_ID` in `.env` or the deployment build environment for WalletConnect and supported wallet connections. Vite validates that it is configured before starting a build and embeds it in the production bundle; deployments must provide it at build time. Set `VITE_API_BASE_URL` to the HTTPS origin of the Basin API (HTTP is accepted only for localhost). These are public frontend configuration values; never place private API credentials in `VITE_*` variables.
 
+Cloudflare Pages builds use `wrangler.toml` to expose `VITE_REOWN_PROJECT_ID` to the Vite build. For dashboard-managed builds, the variable may also be set under the project environment settings; the local `.env` is intentionally not deployed.
+
 ## Production
 
 ```bash

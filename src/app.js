@@ -156,7 +156,7 @@ async function initializeWalletKit() {
       import("@reown/appkit-adapter-solana"),
       import("@reown/appkit-wallet-button"),
       import("@reown/appkit/networks"),
-    ]).then(([appKitModule, adapterModule, solanaAdapterModule, walletButtonModule, networks]) => {
+    ]).then(async ([appKitModule, adapterModule, solanaAdapterModule, walletButtonModule, networks]) => {
       appKit = appKitModule.createAppKit({
         adapters: [
           new adapterModule.EthersAdapter(),
@@ -197,6 +197,7 @@ async function initializeWalletKit() {
           onramp: false,
         },
       });
+      await appKit.ready();
       walletButton = walletButtonModule.createAppKitWalletButton({ namespace: "eip155" });
       appKit.subscribeAccount(({ address, isConnected }) => {
         if (!isConnected && provider && activeNamespace === "eip155") {

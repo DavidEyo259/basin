@@ -83,9 +83,7 @@ function openModal() {
   modal.hidden = false;
   $("walletSearch").value = "";
   renderWalletRows("");
-  $("walletModalStatus").textContent = !appKit
-    ? "Wallet connection is not configured. Set VITE_REOWN_PROJECT_ID and rebuild."
-    : "Choose a wallet to connect securely with Reown.";
+  $("walletModalStatus").textContent = "Choose a wallet to connect securely with Reown.";
   setTimeout(() => $("sheetClose").focus(), 0);
 }
 

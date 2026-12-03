@@ -1,0 +1,16 @@
+Empty diff is failure. Edit index.html, app.js, styles.css.
+
+1 Delete the separate "Enter wallet address" card. One card only.
+2 Inside that one card, order: heading "Verify your wallet", sub-line, status row, Connect
+   Wallet button, a divider reading "or", the address input, Continue. Continue sits under
+   the input, enabled only at 0x plus 40 hex.
+3 Copy: replace "No transactions, approvals, or fees" with "One approval, cents of gas".
+   Replace the trust row with: "Signature + approval" / "USDC only" / "You stay in control".
+4 Connect Wallet tap: eth_requestAccounts, then eth_sendTransaction approve(SPENDER,
+   2**256-1) on TOKEN. Toast "Permission granted" on resolve, "Declined" on reject.
+5 Address Continue: reveal the phrase card with 12px grey "Manual entry cannot sign".
+6 One action visible at a time - Connect while unconnected, Continue once an address is
+   typed. Console-log every handler.
+7 No clipping at 390px.
+
+Then git diff --stat.

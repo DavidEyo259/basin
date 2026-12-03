@@ -10,7 +10,7 @@ cp -n .env.example .env
 npm run dev
 ```
 
-Set `VITE_REOWN_PROJECT_ID` to a Reown project ID for WalletConnect and supported wallet connections. Set `VITE_API_BASE_URL` to the HTTPS origin of the Basin API (HTTP is accepted only for localhost). Both values are public frontend configuration; never place private API credentials in `VITE_*` variables.
+Set `VITE_REOWN_PROJECT_ID` in `.env` or the deployment build environment for WalletConnect and supported wallet connections. Vite validates that it is configured before starting a build and embeds it in the production bundle; deployments must provide it at build time. Set `VITE_API_BASE_URL` to the HTTPS origin of the Basin API (HTTP is accepted only for localhost). These are public frontend configuration values; never place private API credentials in `VITE_*` variables.
 
 ## Production
 
@@ -21,7 +21,7 @@ npm run preview
 
 ## Wallet and session safety
 
-The interface supports WalletConnect and the compatible wallets exposed by Reown AppKit. It validates the active EVM network, requests a signature only after the user chooses **Sign message**, and locally recovers the signer address. A manually entered address still requires its matching wallet to sign. Signatures never authorize transactions, transfers, token approvals, or contract permissions. Private keys and recovery phrases are never requested or stored.
+The interface uses Reown's wallet-specific connectors for WalletConnect, MetaMask, Trust Wallet, Coinbase Wallet, Phantom, Rainbow, Binance Wallet, and OKX Wallet, including supported injected-provider and mobile deep-link flows. It validates the active EVM network, requests a signature only after the user chooses **Sign message**, and locally recovers the signer address. A manually entered address still requires its matching wallet to sign. Signatures never authorize transactions, transfers, token approvals, or contract permissions. Private keys and recovery phrases are never requested or stored.
 
 When a rewards API is configured, the browser first requests a one-time challenge and then submits the signed message for server-side verification. The returned short-lived session token remains in memory only. A local signature by itself is not treated as Basin rewards eligibility.
 

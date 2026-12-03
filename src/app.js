@@ -399,8 +399,8 @@ async function connectWallet(wallet) {
   try {
     await initializeWalletKit();
     await waitForWalletButton();
-    if (appKitCoreHelperUtil.isMobile()) {
-      await appKit.ready();
+    if (appKitCoreHelperUtil.isMobile() &&
+        appKit.getConnectors().some((connector) => connector.id === "walletConnect")) {
       await appKit.prefetchWalletConnectUri();
     }
     hideWalletPicker();

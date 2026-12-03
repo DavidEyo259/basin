@@ -19,7 +19,10 @@ Cloudflare Pages builds use `wrangler.toml` to expose `VITE_REOWN_PROJECT_ID` to
 ```bash
 npm run build
 npm run preview
+npm run deploy -- --project-name <cloudflare-pages-project-name>
 ```
+
+Configure Cloudflare Pages to use `npm run deploy -- --project-name <cloudflare-pages-project-name>` as its deploy command. Do not use `wrangler deploy`, which targets Workers rather than Pages.
 
 ## Wallet and session safety
 

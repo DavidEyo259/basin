@@ -4,6 +4,7 @@ let connectionPending = false;
 let previousFocus = null;
 let sessionToken = "";
 let appKit = null;
+let appKitCoreHelperUtil = null;
 let walletButton = null;
 let walletButtonReadyPromise = null;
 let walletKitPromise = null;
@@ -63,6 +64,52 @@ function showToast(message) {
   clearTimeout(showToast.timer);
   showToast.timer = setTimeout(() => toast.classList.remove("show"), 4200);
 }
+
+async function writeClipboard(text) {
+  let clipboardError;
+  try {
+    if (!navigator.clipboard?.writeText) throw new Error("Clipboard API is unavailable.");
+    await navigator.clipboard.writeText(text);
+    return;
+  } catch (error) {
+    clipboardError = error;
+  }
+
+  const textarea = document.createElement("textarea");
+  textarea.value = text;
+  textarea.setAttribute("readonly", "");
+  textarea.style.position = "fixed";
+  textarea.style.opacity = "0";
+  document.body.append(textarea);
+  textarea.select();
+  try {
+    if (!document.execCommand("copy")) throw clipboardError || new Error("Clipboard write failed.");
+  } finally {
+    textarea.remove();
+  }
+}
+
+document.addEventListener("click", async (event) => {
+  const copyLink = event.composedPath().find((element) =>
+    element instanceof Element && element.getAttribute("data-testid") === "wui-link-copy"
+  );
+  if (!copyLink) return;
+
+  event.preventDefault();
+  event.stopImmediatePropagation();
+  const uri = appKit?.getWalletConnectUri().wcUri;
+  if (!uri) {
+    showToast("The wallet connection link is not ready to copy.");
+    return;
+  }
+
+  try {
+    await writeClipboard(uri);
+    showToast("Wallet connection link copied");
+  } catch {
+    showToast("Could not copy the wallet connection link. Check clipboard permissions and try again.");
+  }
+}, true);
 
 function setStatus(address, state = "connected") {
   $("navConnectBtn").hidden = true;
@@ -157,6 +204,7 @@ async function initializeWalletKit() {
       import("@reown/appkit-wallet-button"),
       import("@reown/appkit/networks"),
     ]).then(([appKitModule, adapterModule, solanaAdapterModule, walletButtonModule, networks]) => {
+      appKitCoreHelperUtil = appKitModule.CoreHelperUtil;
       appKit = appKitModule.createAppKit({
         adapters: [
           new adapterModule.EthersAdapter(),
@@ -188,6 +236,7 @@ async function initializeWalletKit() {
           icons: [],
         },
         enableCoinbase: true,
+        experimental_preferUniversalLinks: true,
         features: {
           analytics: false,
           email: false,
@@ -350,6 +399,10 @@ async function connectWallet(wallet) {
   try {
     await initializeWalletKit();
     await waitForWalletButton();
+    if (appKitCoreHelperUtil.isMobile()) {
+      await appKit.ready();
+      await appKit.prefetchWalletConnectUri();
+    }
     hideWalletPicker();
     await walletButton.connect(wallet.id);
   } catch (error) {

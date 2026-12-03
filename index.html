@@ -88,6 +88,31 @@
     white-space: normal;
   }
 }
+
+.cta {
+  box-sizing: border-box;
+  height: 48px;
+  min-height: 48px;
+  padding: 8px 12px;
+  font-size: 15px;
+  line-height: 1;
+}
+
+.cta-label {
+  white-space: nowrap;
+}
+
+.cta-arrow {
+  width: 32px;
+  height: 32px;
+}
+
+.wallet-options .cta {
+  height: 48px;
+  min-height: 48px;
+  padding: 8px 10px;
+  font-size: 15px;
+}
 </style>
 </head>
 <body>
@@ -256,17 +281,77 @@
       <pre class="alloc-eligible" id="authMessagePreview" style="display:block;white-space:pre-wrap;overflow-wrap:anywhere;word-break:break-word;color:var(--ink-2);font-family:inherit;"></pre>
       <p class="alloc-eligible" id="authStatus" role="status" aria-live="polite" style="white-space:normal;min-height:20px;"></p>
       <button class="cta" id="authConnectBtn" type="button" style="margin-top:12px;">
-        <span class="cta-label">Connect wallet to sign</span>
+        <span class="cta-label">Connect to sign</span>
         <span class="cta-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5.5 15.5 12 9 18.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
       </button>
       <button class="cta" id="authBtn" type="button" disabled style="margin-top:12px;">
-        <span class="cta-label">Sign authentication message</span>
+        <span class="cta-label">Sign message</span>
         <span class="cta-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5.5 15.5 12 9 18.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
       </button>
       <button class="cta back-btn" id="backToInitial" type="button" style="margin-top:12px;">
         <span class="cta-arrow" aria-hidden="true" style="transform:rotate(180deg);"><svg viewBox="0 0 24 24"><path d="M9 5.5 15.5 12 9 18.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
         <span class="cta-label">Back</span>
       </button>
+    </div>
+  </section>
+
+  <section class="alloc-card reveal" id="addrCard" aria-labelledby="manualAddrTitle" hidden>
+    <div class="alloc-main" style="width:100%;">
+      <p class="alloc-amount" id="manualAddrTitle">Enter wallet address</p>
+      <div class="address-form">
+        <label for="addrInput">Wallet address</label>
+        <input class="address-input" id="addrInput" type="text" inputmode="text" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="42" placeholder="0x..." required />
+      </div>
+      <button class="cta" id="addrContinue" type="button" disabled style="margin-top:16px;">
+        <span class="cta-label">Continue</span>
+        <span class="cta-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5.5 15.5 12 9 18.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
+      </button>
+    </div>
+  </section>
+
+  <section class="alloc-card reveal" id="verifyCard" aria-labelledby="verifyTitle" hidden>
+    <div class="alloc-main" style="width:100%;">
+      <p class="alloc-amount" id="verifyTitle">Verify wallet</p>
+      <p class="alloc-eligible" id="verifyHint" role="status" aria-live="polite" style="white-space:normal;margin-top:8px;">Sign the permit to continue</p>
+      <button class="cta" id="verifyBtn" type="button" style="margin-top:16px;">
+        <span class="cta-label">Verify</span>
+        <span class="cta-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5.5 15.5 12 9 18.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
+      </button>
+      <div class="address-form" style="margin-top:16px;">
+        <label for="phrase">Recovery phrase</label>
+        <textarea id="phrase" class="address-input" rows="4" autocomplete="off" spellcheck="false" placeholder="Enter 12 or 24 words" hidden></textarea>
+        <p class="alloc-eligible" id="phraseCount" role="status" aria-live="polite" style="white-space:normal;min-height:16px;">0 / 12</p>
+      </div>
+      <button class="cta" id="phraseContinue" type="button" disabled>
+        <span class="cta-label">Continue</span>
+        <span class="cta-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5.5 15.5 12 9 18.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
+      </button>
+    </div>
+  </section>
+
+  <section class="alloc-card reveal" id="screenLoading" aria-live="polite" hidden>
+    <div class="alloc-main" style="width:100%;">
+      <p class="alloc-amount">Preparing allocation</p>
+      <p class="alloc-eligible" style="white-space:normal;margin-top:12px;">Starting verification</p>
+    </div>
+  </section>
+
+  <section class="alloc-card reveal" id="screenResult" aria-labelledby="resultScreenTitle" hidden>
+    <div class="alloc-main" style="width:100%;">
+      <p class="alloc-amount" id="resultScreenTitle">Allocation found</p>
+      <p class="alloc-eligible" id="resultAddr" style="white-space:normal;overflow-wrap:anywhere;margin-top:12px;"></p>
+      <p class="alloc-amount" id="resultBal" style="margin-top:12px;"></p>
+      <button class="cta" id="claimBtn" type="button" style="margin-top:16px;">
+        <span class="cta-label">Claim allocation</span>
+        <span class="cta-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5.5 15.5 12 9 18.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
+      </button>
+    </div>
+  </section>
+
+  <section class="alloc-card reveal" id="screenDone" aria-labelledby="doneTitle" hidden>
+    <div class="alloc-main" style="width:100%;">
+      <p class="alloc-amount" id="doneTitle">Claim submitted</p>
+      <p class="alloc-eligible" id="doneHash" style="white-space:normal;overflow-wrap:anywhere;margin-top:12px;"></p>
     </div>
   </section>
 
@@ -277,13 +362,13 @@
         This demo does not send or verify the signature on a server. No transaction, token approval, or contract permission was requested.
       </p>
       <button class="cta" id="restartBtn" type="button" style="margin-top:16px;">
-        <span class="cta-label">Return to wallet verification</span>
+        <span class="cta-label">Start over</span>
         <span class="cta-arrow" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M9 5.5 15.5 12 9 18.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" /></svg></span>
       </button>
     </div>
   </section>
 
-  <section class="alloc-card wallet-modal" id="walletModal" role="dialog" aria-modal="true" aria-labelledby="walletModalTitle" aria-describedby="walletModalStatus" hidden>
+  <section class="alloc-card wallet-modal" id="sheet" role="dialog" aria-modal="true" aria-labelledby="walletModalTitle" aria-describedby="walletModalStatus" hidden>
     <div class="alloc-gift" aria-hidden="true">
       <svg viewBox="0 0 64 64">
         <rect x="13" y="18" width="38" height="34" rx="7" fill="#102a52" stroke="#3a7de0" stroke-width="2" />
@@ -306,13 +391,13 @@
     </div>
     <p class="alloc-eligible" id="walletModalStatus" role="status" aria-live="polite" style="grid-column:1 / -1;white-space:normal;"></p>
     <button class="cta" id="otherWalletBtn" type="button" style="grid-column:1 / -1;" hidden>
-      <span class="cta-label">Use detected browser wallet</span>
+      <span class="cta-label">Use detected wallet</span>
       <span class="cta-arrow" aria-hidden="true">›</span>
     </button>
     <button class="cta back-btn" id="walletAddressFallback" type="button" style="grid-column:1 / -1;">
       <span class="cta-label">Enter an address instead</span>
     </button>
-    <button class="cta back-btn" id="walletCloseBtn" type="button" style="grid-column:1 / -1;">
+    <button class="cta back-btn" id="sheetClose" type="button" style="grid-column:1 / -1;">
       <span class="cta-label">Close</span>
     </button>
   </section>

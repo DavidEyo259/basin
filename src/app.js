@@ -5,7 +5,10 @@ let previousFocus = null;
 let sessionToken = "";
 let appKit = null;
 let walletButton = null;
+let solanaWalletButton = null;
 let walletKitPromise = null;
+let activeNamespace = "";
+let activeNetworkName = "";
 let dashboardRequestId = 0;
 const verifyingTasks = new Set();
 const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL || "").trim().replace(/\/+$/, "");
@@ -25,7 +28,16 @@ const apiIsSecure = parsedApiUrl && (
 const apiConfigurationError = apiBaseUrl && (!parsedApiUrl || !apiIsSecure)
   ? "Set VITE_API_BASE_URL to an HTTPS API origin without credentials (HTTP is allowed only on localhost)."
   : "";
-const supportedNetworks = new Set([1, 10, 137, 8453, 42161]);
+const supportedNetworks = new Set([1, 56, 137, 42161, 10, 43114, 8453]);
+const evmNetworkNames = {
+  1: "Ethereum",
+  56: "BNB Smart Chain",
+  137: "Polygon",
+  42161: "Arbitrum",
+  10: "Optimism",
+  43114: "Avalanche",
+  8453: "Base",
+};
 
 const $ = (id) => document.getElementById(id);
 const modal = $("walletModalBackdrop");
@@ -59,7 +71,10 @@ function setStatus(address, state = "connected") {
   $("headerAddress").textContent = formatAddress(address);
   $("headerWallet").dataset.address = address;
   $("headerWallet").setAttribute("aria-label", `Connected wallet ${formatAddress(address)}. Activate to disconnect.`);
-  $("connectionStatus").textContent = state === "connected" ? `Connected: ${formatAddress(address)}` : state;
+  const network = activeNetworkName ? ` on ${activeNetworkName}` : "";
+  $("connectionStatus").textContent = state === "connected"
+    ? `Connected: ${formatAddress(address)}${network}`
+    : state;
 }
 
 function openModal() {
@@ -119,12 +134,27 @@ async function initializeWalletKit() {
     walletKitPromise = Promise.all([
       import("@reown/appkit"),
       import("@reown/appkit-adapter-ethers"),
+      import("@reown/appkit-adapter-solana"),
       import("@reown/appkit/networks"),
       import("@reown/appkit-wallet-button"),
-    ]).then(([appKitModule, adapterModule, networks, walletModule]) => {
+    ]).then(([appKitModule, adapterModule, solanaAdapterModule, networks, walletModule]) => {
       appKit = appKitModule.createAppKit({
-        adapters: [new adapterModule.EthersAdapter()],
-        networks: [networks.mainnet, networks.optimism, networks.polygon, networks.base, networks.arbitrum],
+        adapters: [
+          new adapterModule.EthersAdapter(),
+          new solanaAdapterModule.SolanaAdapter(),
+        ],
+        networks: [
+          networks.mainnet,
+          networks.optimism,
+          networks.polygon,
+          networks.base,
+          networks.arbitrum,
+          networks.bsc,
+          networks.avalanche,
+          networks.solana,
+          networks.solanaDevnet,
+          networks.solanaTestnet,
+        ],
         projectId,
         themeMode: "dark",
         themeVariables: {
@@ -146,10 +176,26 @@ async function initializeWalletKit() {
         },
       });
       walletButton = walletModule.createAppKitWalletButton({ namespace: "eip155" });
+      solanaWalletButton = walletModule.createAppKitWalletButton({ namespace: "solana" });
       appKit.subscribeAccount(({ address, isConnected }) => {
         if (!isConnected && provider) {
           clearConnection();
           showToast("Wallet disconnected");
+        } else if (isConnected && address && !provider) {
+          const walletProvider = appKit.getWalletProvider("eip155");
+          if (!walletProvider) return;
+          provider = walletProvider;
+          activeNamespace = "eip155";
+          const chainId = appKit.getChainId();
+          const numericChainId = typeof chainId === "string"
+            ? Number.parseInt(chainId, chainId.startsWith("0x") ? 16 : 10)
+            : Number(chainId);
+          activeNetworkName = evmNetworkNames[numericChainId] || "";
+          sessionToken = "";
+          closeModal();
+          setStatus(address);
+          showAuth(address);
+          showToast(`Connected ${formatAddress(address)}${activeNetworkName ? ` on ${activeNetworkName}` : ""}.`);
         } else if (isConnected && address && provider && selectedAddress &&
                    address.toLowerCase() !== selectedAddress.toLowerCase()) {
           sessionToken = "";
@@ -161,7 +207,45 @@ async function initializeWalletKit() {
           showToast("Account changed. Verify the new wallet to continue.");
         }
       }, "eip155");
-      return { appKit, walletButton };
+      appKit.subscribeAccount(({ address, isConnected }) => {
+        if (!isConnected && provider && activeNamespace === "solana") {
+          clearConnection();
+          showToast("Solana wallet disconnected");
+        } else if (isConnected && address && !provider) {
+          const walletProvider = appKit.getWalletProvider("solana");
+          if (!walletProvider) return;
+          provider = walletProvider;
+          activeNamespace = "solana";
+          activeNetworkName = "Solana";
+          sessionToken = "";
+          closeModal();
+          setStatus(address);
+          showAuth(address);
+          showToast(`Connected ${formatAddress(address)} on Solana.`);
+        } else if (isConnected && address && provider && activeNamespace === "solana" &&
+                   selectedAddress && address !== selectedAddress) {
+          sessionToken = "";
+          selectedAddress = address;
+          setStatus(address, `Solana wallet account changed to ${formatAddress(address)}.`);
+          showAuth(address);
+          showToast("Solana account changed.");
+        }
+      }, "solana");
+      appKit.subscribeNetwork(({ chainId, caipNetwork }) => {
+        if (!provider) return;
+        const networkId = typeof chainId === "string"
+          ? Number.parseInt(chainId, chainId.startsWith("0x") ? 16 : 10)
+          : Number(chainId);
+        activeNetworkName = caipNetwork?.name ||
+          evmNetworkNames[networkId] ||
+          (String(caipNetwork?.caipNetworkId || "").startsWith("solana:")
+            ? "Solana"
+            : "");
+        if (activeNetworkName) {
+          showToast(`Network: ${activeNetworkName}`);
+        }
+      });
+      return { appKit, walletButton, solanaWalletButton };
     }).catch((error) => {
       walletKitPromise = null;
       appKit = null;
@@ -186,17 +270,27 @@ function buildMessage(address, nonce = "") {
 function showAuth(address) {
   selectedAddress = address;
   const connectedAddress = $("headerWallet").dataset.address || "";
-  const matchingWallet = Boolean(provider && connectedAddress.toLowerCase() === address.toLowerCase());
+  const matchingWallet = Boolean(provider && (
+    activeNamespace === "solana"
+      ? connectedAddress === address
+      : connectedAddress.toLowerCase() === address.toLowerCase()
+  ));
   $("initialScreen").hidden = true;
   $("resultScreen").hidden = true;
   $("authScreen").hidden = false;
   $("authAddressPreview").textContent = address;
   $("authMessagePreview").textContent = buildMessage(address);
   $("authStatusChip").innerHTML = "<span></span><b>Pending</b>";
-  $("authStatus").textContent = matchingWallet
-    ? "Review the message, then choose Sign message to verify this address."
-    : "Connect the wallet that controls this address to sign the message.";
-  $("signBtn").disabled = !matchingWallet;
+  if (activeNamespace === "solana") {
+    $("authStatus").textContent = matchingWallet
+      ? "Solana wallet connected. Message signing is not enabled for Solana."
+      : "Connect the Solana wallet that controls this address.";
+  } else {
+    $("authStatus").textContent = matchingWallet
+      ? "Review the message, then choose Sign message to verify this address."
+      : "Connect the wallet that controls this address to sign the message.";
+  }
+  $("signBtn").disabled = activeNamespace === "solana" || !matchingWallet;
   $("authConnectBtn").hidden = matchingWallet;
   setTimeout(() => $("authTitle").focus(), 0);
 }
@@ -213,30 +307,57 @@ async function connectWallet(wallet) {
   if (connectionPending) return;
   connectionPending = true;
   let connectionEstablished = false;
+  let namespace = "eip155";
+  if (["trust", "phantom"].includes(wallet.id)) {
+    namespace = "solana";
+  }
   const row = [...walletOptions.querySelectorAll(".wallet-row")].find((item) => item.dataset.wallet === wallet.id);
   if (row) row.disabled = true;
   $("walletModalStatus").textContent = `Waiting for ${wallet.name} approval…`;
 
   try {
     await initializeWalletKit();
-    const connection = await walletButton.connect(wallet.id);
-    connectionEstablished = true;
-    const address = connection?.address;
-    const walletProvider = appKit.getWalletProvider();
-    if (!address || !/^0x[0-9a-fA-F]{40}$/.test(address)) {
-      throw new Error("The wallet returned an invalid address.");
+    if (wallet.id === "walletConnect") {
+      closeModal();
+      await appKit.open({ view: "Connect" });
+      return;
     }
-    if (!walletProvider || typeof walletProvider.request !== "function") {
-      throw new Error("Reown connected the wallet but did not provide an EVM wallet provider.");
+    const button = namespace === "solana" ? solanaWalletButton : walletButton;
+    const connection = await button.connect(wallet.id);
+    connectionEstablished = true;
+    const account = appKit.getAccount(namespace);
+    let address = account?.address || connection?.address;
+    activeNamespace = namespace;
+    const walletProvider = appKit.getWalletProvider(namespace);
+    if (namespace === "solana") {
+      if (!address) throw new Error("The Solana wallet returned no public address.");
+      try {
+        const { PublicKey } = await import("@solana/web3.js");
+        address = new PublicKey(address).toBase58();
+      } catch {
+        throw new Error("The Solana wallet returned an invalid public address.");
+      }
+      if (!walletProvider) {
+        throw new Error("Reown connected the Solana wallet but did not provide a wallet provider.");
+      }
+      activeNetworkName = "Solana";
+    } else {
+      if (!address || !/^0x[0-9a-fA-F]{40}$/.test(address)) {
+        throw new Error("The wallet returned an invalid address.");
+      }
+      if (!walletProvider || typeof walletProvider.request !== "function") {
+        throw new Error("Reown connected the wallet but did not provide an EVM wallet provider.");
+      }
+      const chainId = await walletProvider.request({ method: "eth_chainId" });
+      const network = typeof chainId === "string"
+        ? Number.parseInt(chainId, chainId.startsWith("0x") ? 16 : 10)
+        : Number(chainId);
+      if (!Number.isFinite(network) || !supportedNetworks.has(network)) {
+        throw new Error("Unsupported network. Switch to Ethereum, BNB Smart Chain, Polygon, Arbitrum, Optimism, Avalanche, or Base.");
+      }
+      activeNetworkName = evmNetworkNames[network] || "";
     }
     provider = walletProvider;
-    const chainId = await walletProvider.request({ method: "eth_chainId" });
-    const network = typeof chainId === "string"
-      ? Number.parseInt(chainId, chainId.startsWith("0x") ? 16 : 10)
-      : Number(chainId);
-    if (!Number.isFinite(network) || !supportedNetworks.has(network)) {
-      throw new Error("Unsupported network. Switch to Ethereum, Base, Optimism, Polygon, or Arbitrum.");
-    }
     sessionToken = "";
     closeModal();
     setStatus(address);
@@ -253,7 +374,7 @@ async function connectWallet(wallet) {
     showToast(rejected ? "Connection rejected" : cancelled ? "Connection cancelled" : "Wallet unavailable");
     if (connectionEstablished && appKit) {
       try {
-        await appKit.disconnect("eip155");
+        await appKit.disconnect(namespace);
       } catch {
         // Keep the original connection error visible.
       }
@@ -570,7 +691,7 @@ async function loadLeaderboard() {
 }
 
 async function signMessage() {
-  if (!provider || !selectedAddress || $("signBtn").disabled) return;
+  if (!provider || activeNamespace === "solana" || !selectedAddress || $("signBtn").disabled) return;
   $("signBtn").disabled = true;
   $("signBtn").querySelector("span").textContent = "Waiting for wallet…";
   $("authStatusChip").innerHTML = "<span></span><b>Signing</b>";
@@ -649,6 +770,8 @@ function validateAddress(value) {
 
 function clearConnection() {
   provider = null;
+  activeNamespace = "";
+  activeNetworkName = "";
   selectedAddress = "";
   sessionToken = "";
   dashboardRequestId += 1;
@@ -666,7 +789,7 @@ function clearConnection() {
 async function disconnect() {
   if (!provider) return;
   try {
-    await appKit?.disconnect("eip155");
+    await appKit?.disconnect(activeNamespace || "eip155");
   } catch (error) {
     showToast(error?.message || "Wallet disconnection failed");
     return;

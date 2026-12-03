@@ -1,3 +1,5 @@
+import { copyWalletConnectUri, hasFreshWalletConnectUri, prefetchWalletConnectUri } from "./wallet-handoff.js";
+
 let selectedAddress = "";
 let provider = null;
 let connectionPending = false;
@@ -11,6 +13,10 @@ let walletKitPromise = null;
 let activeNamespace = "";
 let activeNetworkName = "";
 let dashboardRequestId = 0;
+let walletOptionsReady = false;
+let walletPreparationPromise = null;
+let mobileWalletItems = new Map();
+let unavailableMobileWallets = new Set();
 const verifyingTasks = new Set();
 const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL || "").trim().replace(/\/+$/, "");
 const projectId = (import.meta.env.VITE_REOWN_PROJECT_ID || "").trim();
@@ -65,61 +71,7 @@ function showToast(message) {
   showToast.timer = setTimeout(() => toast.classList.remove("show"), 4200);
 }
 
-async function writeClipboard(text) {
-  let clipboardError;
-  try {
-    if (!navigator.clipboard?.writeText) throw new Error("Clipboard API is unavailable.");
-    await navigator.clipboard.writeText(text);
-    return;
-  } catch (error) {
-    clipboardError = error;
-  }
-
-  const textarea = document.createElement("textarea");
-  textarea.value = text;
-  textarea.setAttribute("readonly", "");
-  textarea.style.position = "fixed";
-  textarea.style.opacity = "0";
-  document.body.append(textarea);
-  try {
-    textarea.focus();
-    textarea.select();
-    textarea.setSelectionRange(0, text.length);
-    if (!document.execCommand("copy")) throw clipboardError || new Error("Clipboard write failed.");
-  } finally {
-    textarea.remove();
-  }
-}
-
-async function prefetchWalletConnectUri() {
-  await appKit.prefetchWalletConnectUri();
-  const currentUri = appKit.getWalletConnectUri();
-  if (currentUri.wcUri) return;
-  if (currentUri.wcError) {
-    throw new Error("Reown could not generate a wallet connection link.");
-  }
-
-  await new Promise((resolve, reject) => {
-    let unsubscribe = () => {};
-    let timeoutId;
-    const finish = (error) => {
-      clearTimeout(timeoutId);
-      unsubscribe();
-      if (error) reject(error);
-      else resolve();
-    };
-    timeoutId = setTimeout(() => {
-      finish(new Error("Reown did not generate a wallet connection link in time."));
-    }, 15000);
-    unsubscribe = appKit.subscribeWalletConnectUri(() => {
-      const state = appKit.getWalletConnectUri();
-      if (state.wcUri) finish();
-      else if (state.wcError) finish(new Error("Reown could not generate a wallet connection link."));
-    });
-  });
-}
-
-document.addEventListener("click", async (event) => {
+document.addEventListener("click", (event) => {
   const copyLink = event.composedPath().find((element) =>
     element instanceof Element && element.getAttribute("data-testid") === "wui-link-copy"
   );
@@ -127,19 +79,38 @@ document.addEventListener("click", async (event) => {
 
   event.preventDefault();
   event.stopImmediatePropagation();
-  const uri = appKit?.getWalletConnectUri().wcUri;
-  if (!uri) {
-    showToast("The wallet connection link is not ready to copy.");
-    return;
+  void copyCurrentWalletConnectUri();
+}, true);
+
+async function copyCurrentWalletConnectUri() {
+  if (appKitCoreHelperUtil?.isMobile() &&
+      !hasFreshWalletConnectUri(appKit?.getWalletConnectUri())) {
+    walletOptionsReady = false;
+    const copyButton = $("walletCopyLink");
+    copyButton.disabled = true;
+    $("walletModalStatus").textContent = "Refreshing the wallet connection link before copying.";
+    try {
+      await prepareWalletOptions();
+      $("walletModalStatus").textContent = "A fresh link is ready. Tap Copy link again.";
+    } catch (error) {
+      const message = error?.message || "The wallet connection link could not be refreshed.";
+      $("walletModalStatus").textContent = message;
+      showToast(message);
+    } finally {
+      copyButton.disabled = false;
+    }
+    return false;
   }
 
   try {
-    await writeClipboard(uri);
+    await copyWalletConnectUri(appKit);
     showToast("Wallet connection link copied");
+    return true;
   } catch {
     showToast("Could not copy the wallet connection link. Check clipboard permissions and try again.");
+    return false;
   }
-}, true);
+}
 
 function setStatus(address, state = "connected") {
   $("navConnectBtn").hidden = true;
@@ -158,8 +129,20 @@ function openModal() {
   previousFocus = document.activeElement;
   modal.hidden = false;
   $("walletSearch").value = "";
+  const alreadyPrepared = walletOptionsReady && (!appKitCoreHelperUtil?.isMobile() ||
+    hasFreshWalletConnectUri(appKit?.getWalletConnectUri()));
+  if (!alreadyPrepared) walletOptionsReady = false;
+  $("walletCopyLink").hidden = !alreadyPrepared || !appKitCoreHelperUtil?.isMobile() ||
+    !appKit?.getWalletConnectUri().wcUri;
   renderWalletRows("");
-  $("walletModalStatus").textContent = "Choose a wallet to connect securely with Reown.";
+  $("walletModalStatus").textContent = "Preparing secure wallet connections with Reown…";
+  void prepareWalletOptions().then(() => {
+    if (!modal.hidden) $("walletModalStatus").textContent = "Choose a wallet to connect securely with Reown.";
+  }).catch((error) => {
+    const message = error?.message || "Wallet connections could not be prepared. Check your network and try again.";
+    $("walletModalStatus").textContent = message;
+    showToast(message);
+  });
   setTimeout(() => $("sheetClose").focus(), 0);
 }
 
@@ -183,6 +166,11 @@ function renderWalletRows(query = "") {
     button.type = "button";
     button.className = "wallet-row";
     button.dataset.wallet = wallet.id;
+    button.disabled = !walletOptionsReady || connectionPending ||
+      (appKitCoreHelperUtil?.isMobile() && wallet.id !== "walletConnect" && !mobileWalletItems.has(wallet.id));
+    if (unavailableMobileWallets.has(wallet.id)) {
+      button.title = `Reown does not currently provide mobile connection details for ${wallet.name}.`;
+    }
     const logo = document.createElement("span");
     logo.className = "wallet-row__logo";
     logo.setAttribute("aria-hidden", "true");
@@ -220,6 +208,75 @@ function waitForWalletButton() {
     });
   }
   return walletButtonReadyPromise;
+}
+
+const walletGuideName = {
+  metamask: "MetaMask",
+  trust: "Trust Wallet",
+  coinbase: "Coinbase Wallet",
+  phantom: "Phantom",
+  rainbow: "Rainbow",
+  binance: "Binance Wallet",
+  okx: "OKX Wallet",
+};
+
+function findWalletGuideItem(items, wallet) {
+  const expectedName = walletGuideName[wallet.id]?.toLowerCase();
+  if (!expectedName) return null;
+  const matches = items.filter((item) => item.name.trim().toLowerCase() === expectedName);
+  return matches.find((item) => item.walletInfo?.linkMode?.startsWith("https://")) ||
+    matches.find((item) => item.walletInfo?.deepLink) ||
+    matches[0] ||
+    null;
+}
+
+async function prepareMobileWalletHandoff() {
+  await appKit.fetchWallets({ entries: 100 });
+  let items = appKit.getWalletList().wcWallets;
+  mobileWalletItems = new Map();
+  unavailableMobileWallets = new Set();
+
+  for (const wallet of wallets) {
+    if (wallet.id === "walletConnect") continue;
+    let item = findWalletGuideItem(items, wallet);
+    if (!item) {
+      await appKit.fetchWallets({ search: walletGuideName[wallet.id], entries: 100 });
+      items = appKit.getWalletList().wcWallets;
+      item = findWalletGuideItem(items, wallet);
+    }
+    if (item) mobileWalletItems.set(wallet.id, item);
+    else unavailableMobileWallets.add(wallet.id);
+  }
+
+  await prefetchWalletConnectUri(appKit);
+  $("walletCopyLink").hidden = !appKit.getWalletConnectUri().wcUri;
+}
+
+async function prepareWalletOptions() {
+  if (walletPreparationPromise) return walletPreparationPromise;
+  if (walletOptionsReady && (!appKitCoreHelperUtil?.isMobile() ||
+      hasFreshWalletConnectUri(appKit.getWalletConnectUri()))) {
+    return;
+  }
+
+  walletOptionsReady = false;
+  walletPreparationPromise = (async () => {
+    await initializeWalletKit();
+    await waitForWalletButton();
+    if (appKitCoreHelperUtil.isMobile()) {
+      await prepareMobileWalletHandoff();
+    } else {
+      $("walletCopyLink").hidden = true;
+    }
+    walletOptionsReady = true;
+    renderWalletRows($("walletSearch").value);
+  })();
+
+  try {
+    await walletPreparationPromise;
+  } finally {
+    walletPreparationPromise = null;
+  }
 }
 
 async function initializeWalletKit() {
@@ -419,30 +476,86 @@ function connectionFailureMessage(error, wallet) {
   return error?.shortMessage || error?.message || `Could not start a ${wallet.name} connection. Check that the wallet is available and try again.`;
 }
 
-async function connectWallet(wallet) {
+function connectWallet(wallet) {
   if (connectionPending) return;
   connectionPending = true;
   const row = [...walletOptions.querySelectorAll(".wallet-row")].find((item) => item.dataset.wallet === wallet.id);
   if (row) row.disabled = true;
-  $("walletModalStatus").textContent = `Connecting to ${wallet.name} securely with Reown.`;
 
-  try {
-    await initializeWalletKit();
-    await waitForWalletButton();
-    if (appKitCoreHelperUtil.isMobile() &&
-        appKit.getConnectors().some((connector) => connector.id === "walletConnect")) {
-      await prefetchWalletConnectUri();
-    }
-    hideWalletPicker();
-    await walletButton.connect(wallet.id);
-  } catch (error) {
-    const message = connectionFailureMessage(error, wallet);
-    $("walletModalStatus").textContent = message;
-    showToast(message);
-  } finally {
+  if (appKitCoreHelperUtil.isMobile() && wallet.id === "walletConnect") {
     connectionPending = false;
-    if (row) row.disabled = false;
+    void copyCurrentWalletConnectUri().then((copied) => {
+      if (copied && !modal.hidden) {
+        $("walletModalStatus").textContent =
+          "WalletConnect link copied. Open a compatible wallet and paste it into its WalletConnect flow.";
+      }
+      renderWalletRows($("walletSearch").value);
+    });
+    return;
   }
+
+  if (appKitCoreHelperUtil.isMobile() && wallet.id !== "walletConnect") {
+    if (!hasFreshWalletConnectUri(appKit.getWalletConnectUri())) {
+      connectionPending = false;
+      walletOptionsReady = false;
+      $("walletModalStatus").textContent = "Refreshing the wallet connection link. Select your wallet again when it is ready.";
+      renderWalletRows($("walletSearch").value);
+      void prepareWalletOptions().catch((error) => {
+        const message = error?.message || "The wallet connection link could not be refreshed.";
+        $("walletModalStatus").textContent = message;
+        showToast(message);
+      });
+      return;
+    }
+    const walletItem = mobileWalletItems.get(wallet.id);
+    if (!walletItem) {
+      connectionPending = false;
+      const message = `Reown does not currently provide mobile connection details for ${wallet.name}.`;
+      $("walletModalStatus").textContent = message;
+      if (row) row.disabled = true;
+      showToast(message);
+      return;
+    }
+
+    $("walletModalStatus").textContent =
+      `Opening ${wallet.name}. If it does not open, copy the connection link and continue in the wallet app.`;
+    try {
+      Promise.resolve(appKit.connectWallet(walletItem, "eip155"))
+        .catch((error) => {
+          const message = connectionFailureMessage(error, wallet);
+          $("walletModalStatus").textContent = message;
+          showToast(message);
+        })
+        .finally(() => {
+          connectionPending = false;
+          renderWalletRows($("walletSearch").value);
+          if (!provider && !modal.hidden) {
+            $("walletModalStatus").textContent =
+              `No wallet connection has been confirmed. If ${wallet.name} did not open, copy the link or try again.`;
+          }
+        });
+    } catch (error) {
+      connectionPending = false;
+      const message = connectionFailureMessage(error, wallet);
+      $("walletModalStatus").textContent = message;
+      showToast(message);
+      renderWalletRows($("walletSearch").value);
+    }
+    return;
+  }
+
+  $("walletModalStatus").textContent = `Connecting to ${wallet.name} securely with Reown.`;
+  hideWalletPicker();
+  Promise.resolve(walletButton.connect(wallet.id))
+    .catch((error) => {
+      const message = connectionFailureMessage(error, wallet);
+      $("walletModalStatus").textContent = message;
+      showToast(message);
+    })
+    .finally(() => {
+      connectionPending = false;
+      renderWalletRows($("walletSearch").value);
+    });
 }
 
 function apiUrl(path) {
@@ -877,6 +990,7 @@ $("walletModalBackdrop").addEventListener("pointerdown", (event) => {
   if (event.target === modal) closeModal();
 });
 $("walletSearch").addEventListener("input", (event) => renderWalletRows(event.target.value));
+$("walletCopyLink").addEventListener("click", copyCurrentWalletConnectUri);
 $("menuToggle").addEventListener("click", () => {
   const expanded = $("menuToggle").getAttribute("aria-expanded") === "true";
   $("menuToggle").setAttribute("aria-expanded", String(!expanded));

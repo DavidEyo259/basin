@@ -4,8 +4,9 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
     <meta name="theme-color" content="#080b14" />
-    <meta name="description" content="Verify ownership of an Ethereum wallet for Basin Season 2 with a message-only signature." />
-    <title>Basin — Season 2 Wallet Verification</title>
+    <meta name="description" content="Explore Basin Season 2 tasks and rewards with secure, message-only wallet verification." />
+    <link rel="icon" href="data:," />
+    <title>Basin — Season 2</title>
     <link rel="stylesheet" href="/styles.css" />
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -30,18 +31,40 @@
         <span class="brand__name">Basin</span>
         <span class="season-pill"><span></span> Season 2</span>
       </a>
+      <nav class="main-nav" id="mainNav" aria-label="Main navigation">
+        <a href="#overview">Home</a>
+        <a href="#rewards">Rewards</a>
+        <a href="#leaderboard">Leaderboard</a>
+        <a href="#faq">FAQ</a>
+        <button class="nav-connect menu-connect" id="menuConnectBtn" type="button">Connect wallet</button>
+      </nav>
+      <button class="menu-toggle" id="menuToggle" type="button" aria-expanded="false" aria-controls="mainNav" aria-label="Open navigation menu">
+        <span></span><span></span><span></span>
+      </button>
+      <button class="nav-connect" id="navConnectBtn" type="button">Connect wallet <span aria-hidden="true">→</span></button>
       <button class="header-wallet" id="headerWallet" type="button" hidden>
         <span class="status-dot"></span>
         <span id="headerAddress"></span>
+        <span class="disconnect-label">Disconnect</span>
       </button>
     </header>
 
-    <main class="page">
+    <main class="page" id="overview">
       <section class="hero" aria-labelledby="heroTitle">
         <div class="hero__copy">
-          <p class="eyebrow"><span>Wallet verification</span><span class="eyebrow__line"></span></p>
-          <h1 id="heroTitle">Prove your wallet.<br /><span>Nothing else.</span></h1>
-          <p class="hero__lead">Sign one readable message to confirm wallet ownership. No transactions, approvals, or permissions.</p>
+          <p class="eyebrow"><span>Basin Season 2</span><span class="eyebrow__line"></span></p>
+          <h1 id="heroTitle">Build your<br /><span>Basin reputation.</span></h1>
+          <p class="hero__lead">Connect your wallet to explore Season 2 tasks and rewards. Ownership is verified with a readable message—never a transaction or approval.</p>
+          <div class="hero__actions">
+            <button class="primary-button hero-connect" id="heroConnectBtn" type="button">
+              <span class="wallet-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24"><path d="M3.5 7.5A2.5 2.5 0 0 1 6 5h12a2.5 2.5 0 0 1 2.5 2.5v9A2.5 2.5 0 0 1 18 19H6a2.5 2.5 0 0 1-2.5-2.5Z" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M15 10h5v4h-5a2 2 0 0 1 0-4Z" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
+              </span>
+              <span>Connect wallet</span>
+              <span class="button-arrow" aria-hidden="true">→</span>
+            </button>
+            <a class="hero-link" href="#rewards">Explore rewards <span aria-hidden="true">↓</span></a>
+          </div>
         </div>
 
         <div class="signal" aria-hidden="true">
@@ -132,7 +155,7 @@
         <p class="card-kicker">Verified</p>
         <h2 id="resultTitle" tabindex="-1">Wallet ownership confirmed</h2>
         <p class="result-address" id="resultAddress"></p>
-        <p class="card-description">The signature was cryptographically recovered and matches this wallet address.</p>
+        <p class="card-description" id="verificationDescription">The signature was cryptographically recovered and matches this wallet address.</p>
         <button class="secondary-button" id="disconnectBtn" type="button">
           <span>Disconnect wallet</span><span class="button-arrow" aria-hidden="true">↗</span>
         </button>
@@ -158,10 +181,148 @@
           <p><span>Approvals</span><strong>Not requested</strong></p>
         </div>
       </aside>
+
+      <section class="platform-section how-section" id="howItWorks" aria-labelledby="howTitle">
+        <div class="section-heading">
+          <div>
+            <p class="card-kicker">Season 2</p>
+            <h2 id="howTitle">How it works</h2>
+          </div>
+          <p class="section-intro">Your wallet proves ownership; the Basin service verifies tasks and publishes rewards.</p>
+        </div>
+        <ol class="steps-list">
+          <li class="step-card">
+            <span class="step-number">1</span>
+            <span class="step-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="M3.5 7.5A2.5 2.5 0 0 1 6 5h12a2.5 2.5 0 0 1 2.5 2.5v9A2.5 2.5 0 0 1 18 19H6a2.5 2.5 0 0 1-2.5-2.5Z" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M15 10h5v4h-5a2 2 0 0 1 0-4Z" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>
+            </span>
+            <h3>Connect your wallet</h3>
+            <p>Sign a readable message to prove control of your address.</p>
+          </li>
+          <li class="step-card">
+            <span class="step-number">2</span>
+            <span class="step-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="3" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="m8 12 2.5 2.5L16 9" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+            </span>
+            <h3>Complete a task</h3>
+            <p>Follow the published task instructions; completion is checked by Basin.</p>
+          </li>
+          <li class="step-card">
+            <span class="step-number">3</span>
+            <span class="step-icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24"><path d="m12 3 2.6 5.3L20 9l-4 3.9.9 5.5-4.9-2.6-4.9 2.6.9-5.5L4 9l5.4-.7Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+            </span>
+            <h3>Check your progress</h3>
+            <p>View only the points, rewards, and eligibility confirmed by the service.</p>
+          </li>
+        </ol>
+      </section>
+
+      <section class="platform-section" id="rewards" aria-labelledby="rewardsTitle">
+        <div class="section-heading">
+          <div>
+            <p class="card-kicker">Season dashboard</p>
+            <h2 id="rewardsTitle">Rewards &amp; tasks</h2>
+          </div>
+          <p class="section-intro" id="rewardsStatus" role="status" aria-live="polite">Connect a wallet to load your rewards and tasks.</p>
+        </div>
+        <div class="metrics-grid" aria-live="polite">
+          <article class="metric-card">
+            <span class="metric-label">Your points</span>
+            <strong id="pointsValue">—</strong>
+            <span class="metric-note" id="pointsNote">Awaiting verified data</span>
+          </article>
+          <article class="metric-card">
+            <span class="metric-label">Tasks completed</span>
+            <strong id="tasksProgress">—</strong>
+            <progress id="taskProgressBar" max="1" value="0" aria-label="Verified task completion progress"></progress>
+            <span class="metric-note">Verified by the backend</span>
+          </article>
+          <article class="metric-card">
+            <span class="metric-label">Eligibility</span>
+            <strong class="metric-status" id="eligibilityValue">Not checked</strong>
+            <span class="metric-note">Only the backend can confirm</span>
+          </article>
+        </div>
+        <div class="content-card">
+          <div class="content-card__heading">
+            <div>
+              <p class="card-kicker">Your progress</p>
+              <h3>Available tasks</h3>
+            </div>
+          </div>
+          <div class="task-list" id="taskList" aria-live="polite">
+            <p class="empty-state">Tasks will appear here when the Basin rewards service is configured.</p>
+          </div>
+        </div>
+        <div class="content-card reward-list-card">
+          <div class="content-card__heading">
+            <div>
+              <p class="card-kicker">Season rewards</p>
+              <h3>Available rewards</h3>
+            </div>
+          </div>
+          <div class="reward-list" id="rewardList" aria-live="polite">
+            <p class="empty-state">Reward details are not available until the Basin backend publishes them.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="platform-section leaderboard-section" id="leaderboard" aria-labelledby="leaderboardTitle">
+        <div class="section-heading">
+          <div>
+            <p class="card-kicker">Community</p>
+            <h2 id="leaderboardTitle">Leaderboard</h2>
+          </div>
+          <p class="section-intro" id="leaderboardStatus" role="status" aria-live="polite">Live rankings load from the Basin rewards service.</p>
+        </div>
+        <div class="content-card leaderboard-card">
+          <div class="leaderboard-header" aria-hidden="true">
+            <span>Rank</span><span>Participant</span><span>Points</span>
+          </div>
+          <div class="leaderboard-list" id="leaderboardList" aria-live="polite">
+            <p class="empty-state">No leaderboard data is available yet.</p>
+          </div>
+        </div>
+      </section>
+
+      <section class="platform-section faq-section" id="faq" aria-labelledby="faqTitle">
+        <div class="section-heading">
+          <div>
+            <p class="card-kicker">Need to know</p>
+            <h2 id="faqTitle">Frequently asked questions</h2>
+          </div>
+          <p class="section-intro">Clear answers about wallet safety, tasks and Season 2 data.</p>
+        </div>
+        <div class="faq-list">
+          <article class="faq-item">
+            <h3><button class="faq-question" type="button" aria-expanded="false" aria-controls="faqAnswer1">What does connecting my wallet do?<span aria-hidden="true"></span></button></h3>
+            <div class="faq-answer" id="faqAnswer1" hidden><p>It lets this page request a message signature to verify that you control the address. It does not send a transaction, move funds, or approve a contract.</p></div>
+          </article>
+          <article class="faq-item">
+            <h3><button class="faq-question" type="button" aria-expanded="false" aria-controls="faqAnswer2">Does a signature confirm my rewards eligibility?<span aria-hidden="true"></span></button></h3>
+            <div class="faq-answer" id="faqAnswer2" hidden><p>No. A signature only proves wallet ownership. Points, task completion, available rewards, and eligibility must be returned and verified by the Basin backend.</p></div>
+          </article>
+          <article class="faq-item">
+            <h3><button class="faq-question" type="button" aria-expanded="false" aria-controls="faqAnswer3">Why are rewards or tasks not showing?<span aria-hidden="true"></span></button></h3>
+            <div class="faq-answer" id="faqAnswer3" hidden><p>This website currently has no configured rewards API. Live data appears only after the Basin service is configured and returns verified results; this page never invents balances or task progress.</p></div>
+          </article>
+          <article class="faq-item">
+            <h3><button class="faq-question" type="button" aria-expanded="false" aria-controls="faqAnswer4">Will Basin ever ask for my recovery phrase?<span aria-hidden="true"></span></button></h3>
+            <div class="faq-answer" id="faqAnswer4" hidden><p>No. Never share a private key or recovery phrase. Wallet connection and message signing happen through your wallet provider.</p></div>
+          </article>
+        </div>
+      </section>
     </main>
 
     <footer class="footer">
       <span>© 2026 Basin</span>
+      <nav aria-label="Page navigation">
+        <a href="#overview">Home</a>
+        <a href="#rewards">Rewards</a>
+        <a href="#leaderboard">Leaderboard</a>
+        <a href="#faq">FAQ</a>
+      </nav>
       <span>Message-only verification</span>
     </footer>
 

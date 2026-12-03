@@ -1,34 +1,43 @@
 # Basin Season 2
 
-A responsive wallet-ownership verification interface built with Vite.
+A responsive Basin Season 2 wallet and rewards interface built with Vite. Wallet ownership is verified using a readable `personal_sign` message. Rewards and eligibility are never simulated; they require a trusted Basin API.
 
 ## Run
 
 ```bash
 npm install
+cp -n .env.example .env
 npm run dev
 ```
 
-## Production build
+Set `VITE_REOWN_PROJECT_ID` to a Reown project ID for WalletConnect and supported wallet connections. Set `VITE_API_BASE_URL` to the HTTPS origin of the Basin API (HTTP is accepted only for localhost). Both values are public frontend configuration; never place private API credentials in `VITE_*` variables.
+
+## Production
 
 ```bash
 npm run build
 npm run preview
 ```
 
-## Wallet verification
+## Wallet and session safety
 
-The app connects to injected EVM wallets, supports WalletConnect when
-`VITE_WALLETCONNECT_PROJECT_ID` is configured, displays the connected address,
-and requests only a readable `personal_sign` message.
+The interface supports WalletConnect and the compatible wallets exposed by Reown AppKit. It validates the active EVM network, requests a signature only after the user chooses **Sign message**, and locally recovers the signer address. A manually entered address still requires its matching wallet to sign. Signatures never authorize transactions, transfers, token approvals, or contract permissions. Private keys and recovery phrases are never requested or stored.
 
-Before verification, the app explains that the signature proves control of the
-address and cannot move assets or grant approvals. The signature is recovered
-with Viem and compared with the connected address. A wallet is marked verified
-only after that cryptographic match succeeds.
+When a rewards API is configured, the browser first requests a one-time challenge and then submits the signed message for server-side verification. The returned short-lived session token remains in memory only. A local signature by itself is not treated as Basin rewards eligibility.
 
-Manual addresses follow the same signing flow and require the matching wallet
-account to sign.
+## Required Basin API
 
-Never add private keys, recovery phrases, transaction methods, permits,
-approvals, or asset transfers to this application.
+The frontend expects these HTTPS endpoints. They must authenticate requests, validate data on the server, enforce one-time expiring nonces, and make task rewards idempotent.
+
+Numbers and records in the response examples below describe the API schema only; they are never frontend defaults.
+
+- `GET /api/auth/challenge?address=0x…` returns `{ "nonce": "..." }`. Bind the nonce to the requested address and expire it quickly.
+- `POST /api/auth/verify` accepts `{ "address", "nonce", "message", "signature" }`; validate the canonical Basin message, request origin, nonce and recovered EVM signer. Return `{ "accessToken": "short-lived-session-token" }` only after verification.
+- `GET /api/rewards?address=0x…` returns `{ "points": 0, "completedTasks": 0, "totalTasks": 0, "eligibility": null, "availableRewards": [{ "name": "...", "description": "...", "value": "..." }] }`. The example values describe the schema only; the UI does not use them as defaults.
+- `GET /api/tasks?address=0x…` returns `{ "tasks": [{ "id": "...", "title": "...", "description": "...", "rewardPoints": 0, "status": "available" }] }`. Status must be `available` or `completed`.
+- `POST /api/tasks/{id}/verify` verifies completion on the server and returns `{ "status": "completed" }` only after authoritative validation. Duplicate requests must not award duplicate rewards.
+- `GET /api/leaderboard` returns `{ "entries": [{ "rank": 1, "participant": "...", "points": 0 }] }`.
+
+All private-data and task endpoints must require the bearer session issued by the verification endpoint. Restrict CORS to the production site, rate-limit requests, and do not trust client-supplied points, completion status, rank, or eligibility.
+
+Until these backend endpoints are configured, rewards, tasks, balances, and eligibility remain explicitly unavailable. Wallet ownership verification can still be checked locally, but does not create a rewards session.

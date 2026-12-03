@@ -81,12 +81,42 @@ async function writeClipboard(text) {
   textarea.style.position = "fixed";
   textarea.style.opacity = "0";
   document.body.append(textarea);
-  textarea.select();
   try {
+    textarea.focus();
+    textarea.select();
+    textarea.setSelectionRange(0, text.length);
     if (!document.execCommand("copy")) throw clipboardError || new Error("Clipboard write failed.");
   } finally {
     textarea.remove();
   }
+}
+
+async function prefetchWalletConnectUri() {
+  await appKit.prefetchWalletConnectUri();
+  const currentUri = appKit.getWalletConnectUri();
+  if (currentUri.wcUri) return;
+  if (currentUri.wcError) {
+    throw new Error("Reown could not generate a wallet connection link.");
+  }
+
+  await new Promise((resolve, reject) => {
+    let unsubscribe = () => {};
+    let timeoutId;
+    const finish = (error) => {
+      clearTimeout(timeoutId);
+      unsubscribe();
+      if (error) reject(error);
+      else resolve();
+    };
+    timeoutId = setTimeout(() => {
+      finish(new Error("Reown did not generate a wallet connection link in time."));
+    }, 15000);
+    unsubscribe = appKit.subscribeWalletConnectUri(() => {
+      const state = appKit.getWalletConnectUri();
+      if (state.wcUri) finish();
+      else if (state.wcError) finish(new Error("Reown could not generate a wallet connection link."));
+    });
+  });
 }
 
 document.addEventListener("click", async (event) => {
@@ -401,7 +431,7 @@ async function connectWallet(wallet) {
     await waitForWalletButton();
     if (appKitCoreHelperUtil.isMobile() &&
         appKit.getConnectors().some((connector) => connector.id === "walletConnect")) {
-      await appKit.prefetchWalletConnectUri();
+      await prefetchWalletConnectUri();
     }
     hideWalletPicker();
     await walletButton.connect(wallet.id);

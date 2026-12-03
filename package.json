@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "vite",
     "build": "vite build",
-    "deploy": "wrangler pages deploy dist",
+    "deploy": "wrangler deploy",
     "preview": "vite preview",
     "test:wallet": "node --env-file-if-exists=.env scripts/validate-wallet-config.mjs"
   },

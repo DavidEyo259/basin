@@ -12,17 +12,17 @@ npm run dev
 
 Set `VITE_REOWN_PROJECT_ID` in `.env` or the deployment build environment for WalletConnect and supported wallet connections. Vite validates that it is configured before starting a build and embeds it in the production bundle; deployments must provide it at build time. Set `VITE_API_BASE_URL` to the HTTPS origin of the Basin API (HTTP is accepted only for localhost). These are public frontend configuration values; never place private API credentials in `VITE_*` variables.
 
-Cloudflare Pages builds use `wrangler.toml` to expose `VITE_REOWN_PROJECT_ID` to the Vite build. For dashboard-managed builds, the variable may also be set under the project environment settings; the local `.env` is intentionally not deployed.
+Cloudflare Workers Builds use `VITE_REOWN_PROJECT_ID` from the build environment. The Wrangler configuration deploys the generated `dist/` assets from the Worker named `basin`; the local `.env` is intentionally not deployed.
 
 ## Production
 
 ```bash
 npm run build
 npm run preview
-npm run deploy -- --project-name <cloudflare-pages-project-name>
+npm run deploy
 ```
 
-Configure Cloudflare Pages to use `npm run deploy -- --project-name <cloudflare-pages-project-name>` as its deploy command. Do not use `wrangler deploy`, which targets Workers rather than Pages.
+Cloudflare Workers Builds should use `npm run build` as the build command and `npx wrangler deploy` (or `npm run deploy`) as the deploy command.
 
 ## Wallet and session safety
 

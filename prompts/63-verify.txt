@@ -1,0 +1,27 @@
+Fix and verify. Empty diff is failure. Every FAIL is yours to fix, five attempts.
+
+BUILD
+1 npm run build completes, tail the log on failure
+2 scripts/validate-wallet-config.mjs passes
+3 dist output exists and contains index.html
+
+WALLET
+4 row tap calls eth_requestAccounts directly when window.ethereum exists
+5 row tap does not navigate when window.ethereum exists
+6 deep-link uses encodeURIComponent
+7 approve is sent as eth_sendTransaction on the token, chainId 8453
+8 reject shows "Declined" and keeps the sheet open
+9 double-fire guard present
+
+SCREENS
+10 all screens reachable in order, back paths work
+11 verify card hidden until connect or manual Continue
+12 Continue enables only at exactly 12 or 24 words
+13 empty wallet still offers Claim
+14 countdown reaches zero and rolls seven days
+
+LAYOUT
+15 nothing clips at 390 or 320
+16 no console errors on a full walkthrough
+
+Report PASS or FAIL per line, then the verdict. Commit named files.

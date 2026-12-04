@@ -1,15 +1,32 @@
+import {
+  WALLET_CATALOG,
+  WALLETCONNECT_ENTRY,
+  buildWalletBrowserLink,
+  buildWalletConnectDeepLink,
+  chainName,
+  createWalletConnectProvider,
+  discoverInjectedWallets,
+  findInjectedProvider,
+  isMobileEnvironment,
+  parseChainId,
+  waitForPairingUri,
+  walletConnectionError,
+} from "./wallet.js";
+
 let selectedAddress = "";
 let provider = null;
+let providerCleanup = null;
 let connectionPending = false;
+let connectionAttempt = 0;
 let previousFocus = null;
 let sessionToken = "";
-let appKit = null;
-let walletButton = null;
-let walletButtonReadyPromise = null;
-let walletKitPromise = null;
 let activeNamespace = "";
 let activeNetworkName = "";
 let dashboardRequestId = 0;
+let discoveredWallets = new Map();
+let wcProvider = null;
+let wcProviderPromise = null;
+let modalMode = "list";
 const verifyingTasks = new Set();
 const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL || "").trim().replace(/\/+$/, "");
 const projectId = (import.meta.env.VITE_REOWN_PROJECT_ID || "").trim();
@@ -28,29 +45,18 @@ const apiIsSecure = parsedApiUrl && (
 const apiConfigurationError = apiBaseUrl && (!parsedApiUrl || !apiIsSecure)
   ? "Set VITE_API_BASE_URL to an HTTPS API origin without credentials (HTTP is allowed only on localhost)."
   : "";
-const evmNetworkNames = {
-  1: "Ethereum",
-  56: "BNB Smart Chain",
-  137: "Polygon",
-  42161: "Arbitrum",
-  10: "Optimism",
-  43114: "Avalanche",
-  8453: "Base",
-};
+const SESSION_STORAGE_KEY = "basin.wallet.session";
 
 const $ = (id) => document.getElementById(id);
 const modal = $("walletModalBackdrop");
 const walletOptions = $("walletOptions");
-const wallets = [
-  { id: "walletConnect", name: "WalletConnect", short: "W" },
-  { id: "metamask", name: "MetaMask", short: "M" },
-  { id: "trust", name: "Trust Wallet", short: "T" },
-  { id: "coinbase", name: "Coinbase Wallet", short: "C" },
-  { id: "phantom", name: "Phantom", short: "P" },
-  { id: "rainbow", name: "Rainbow", short: "R" },
-  { id: "binance", name: "Binance Wallet", short: "B" },
-  { id: "okx", name: "OKX Wallet", short: "O" },
-];
+const mobile = isMobileEnvironment();
+const walletMetadata = {
+  name: "Basin Season 2",
+  description: "Message-only wallet ownership verification.",
+  url: window.location.origin,
+  icons: [],
+};
 
 function formatAddress(address) {
   return `${address.slice(0, 6)}…${address.slice(-4)}`;
@@ -76,20 +82,36 @@ function setStatus(address, state = "connected") {
     : state;
 }
 
+function setModalStatus(message) {
+  $("walletModalStatus").textContent = message;
+}
+
+function resetWalletPicker() {
+  modalMode = "list";
+  $("walletSearch").hidden = false;
+  $("modalCancel").textContent = "Cancel";
+  renderWalletRows($("walletSearch").value);
+}
+
 function openModal() {
   if (connectionPending) return;
   previousFocus = document.activeElement;
   modal.hidden = false;
   $("walletSearch").value = "";
+  $("walletSearch").hidden = false;
+  $("modalCancel").textContent = "Cancel";
+  modalMode = "list";
   renderWalletRows("");
-  $("walletModalStatus").textContent = "Choose a wallet to connect securely with Reown.";
+  setModalStatus("Choose a wallet to connect securely.");
+  discoverInjectedWallets({ timeout: 220 }).then((found) => {
+    discoveredWallets = found;
+    if (!modal.hidden && modalMode === "list") renderWalletRows($("walletSearch").value);
+  });
   setTimeout(() => $("sheetClose").focus(), 0);
 }
 
 function closeModal() {
-  if (connectionPending && appKit?.isOpen()) {
-    appKit.close().catch((error) => showToast(error?.message || "Wallet connection could not be cancelled."));
-  }
+  cancelActiveConnection();
   hideWalletPicker();
 }
 
@@ -98,26 +120,55 @@ function hideWalletPicker() {
   if (previousFocus?.focus) previousFocus.focus();
 }
 
+function cancelActiveConnection() {
+  if (!connectionPending) return;
+  connectionAttempt += 1;
+  connectionPending = false;
+  provider = null;
+  if (wcProvider?.disconnect) {
+    wcProvider.disconnect().catch(() => {});
+  }
+  resetWalletPicker();
+  setModalStatus("Choose a wallet to connect securely.");
+}
+
+function makeWalletRow(wallet, { detected = false, label = "", disabled = false, action = "select" } = {}) {
+  const button = document.createElement("button");
+  button.type = "button";
+  button.className = "wallet-row";
+  button.dataset.wallet = wallet.id;
+  button.dataset.action = action;
+  button.disabled = disabled;
+  const logo = document.createElement("span");
+  logo.className = "wallet-row__logo";
+  logo.setAttribute("aria-hidden", "true");
+  logo.textContent = wallet.short;
+  const name = document.createElement("span");
+  name.className = "wallet-row__name";
+  name.textContent = label || wallet.name;
+  if (detected) name.textContent = `${label || wallet.name} · Detected`;
+  const arrow = document.createElement("span");
+  arrow.className = "wallet-row__arrow";
+  arrow.setAttribute("aria-hidden", "true");
+  arrow.textContent = "→";
+  button.append(logo, name, arrow);
+  return button;
+}
+
 function renderWalletRows(query = "") {
+  if (modalMode !== "list") return;
   walletOptions.replaceChildren();
   const normalized = query.trim().toLowerCase();
-  wallets.filter((wallet) => wallet.name.toLowerCase().includes(normalized)).forEach((wallet) => {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "wallet-row";
-    button.dataset.wallet = wallet.id;
-    const logo = document.createElement("span");
-    logo.className = "wallet-row__logo";
-    logo.setAttribute("aria-hidden", "true");
-    logo.textContent = wallet.short;
-    const name = document.createElement("span");
-    name.className = "wallet-row__name";
-    name.textContent = wallet.name;
-    const arrow = document.createElement("span");
-    arrow.className = "wallet-row__arrow";
-    arrow.setAttribute("aria-hidden", "true");
-    arrow.textContent = "→";
-    button.append(logo, name, arrow);
+  const detected = (wallet) => Boolean(findInjectedProvider(wallet, discoveredWallets));
+  const entries = [
+    ...WALLET_CATALOG.map((wallet) => ({ wallet, detected: detected(wallet) })),
+    { wallet: WALLETCONNECT_ENTRY, detected: false },
+  ]
+    .filter(({ wallet }) => wallet.name.toLowerCase().includes(normalized))
+    .sort((a, b) => Number(b.detected) - Number(a.detected));
+
+  entries.forEach(({ wallet, detected: isDetected }) => {
+    const button = makeWalletRow(wallet, { detected: isDetected });
     button.addEventListener("click", () => connectWallet(wallet));
     walletOptions.append(button);
   });
@@ -129,154 +180,291 @@ function renderWalletRows(query = "") {
   }
 }
 
-function waitForWalletButton() {
-  if (walletButton?.isReady()) return Promise.resolve();
-  if (!walletButtonReadyPromise) {
-    walletButtonReadyPromise = new Promise((resolve, reject) => {
-      const timeout = setTimeout(() => reject(new Error("Reown wallet options timed out while loading. Check your network and try again.")), 15000);
-      const settle = (isReady) => {
-        clearTimeout(timeout);
-        if (isReady) resolve();
-        else reject(new Error("Reown could not load wallet options. Check your network and try again."));
-      };
-      walletButton?.subscribeIsReady(({ isReady }) => settle(isReady));
-    });
+function getWalletConnectProvider() {
+  if (!/^[\da-f]{32}$/i.test(projectId)) {
+    return Promise.reject(new Error("Wallet connections need a valid VITE_REOWN_PROJECT_ID. Set it in the build environment and rebuild."));
   }
-  return walletButtonReadyPromise;
+  if (!wcProviderPromise) {
+    wcProviderPromise = createWalletConnectProvider({ projectId, metadata: walletMetadata })
+      .then((instance) => {
+        wcProvider = instance;
+        return instance;
+      })
+      .catch((error) => {
+        wcProviderPromise = null;
+        throw error;
+      });
+  }
+  return wcProviderPromise;
 }
 
-async function initializeWalletKit() {
-  if (!/^[\da-f]{32}$/i.test(projectId)) {
-    throw new Error("Wallet connections need a valid VITE_REOWN_PROJECT_ID. Set it in the build environment and rebuild.");
+function storeSession(address) {
+  try {
+    localStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ address, at: Date.now() }));
+  } catch {
+    // Session restore is a convenience; failing to store it must not break connections.
   }
-  if (!walletKitPromise) {
-    walletKitPromise = Promise.all([
-      import("@reown/appkit"),
-      import("@reown/appkit-adapter-ethers"),
-      import("@reown/appkit-adapter-solana"),
-      import("@reown/appkit-wallet-button"),
-      import("@reown/appkit/networks"),
-    ]).then(async ([appKitModule, adapterModule, solanaAdapterModule, walletButtonModule, networks]) => {
-      appKit = appKitModule.createAppKit({
-        adapters: [
-          new adapterModule.EthersAdapter(),
-          new solanaAdapterModule.SolanaAdapter(),
-        ],
-        networks: [
-          networks.mainnet,
-          networks.optimism,
-          networks.polygon,
-          networks.base,
-          networks.arbitrum,
-          networks.bsc,
-          networks.avalanche,
-          networks.solana,
-          networks.solanaDevnet,
-          networks.solanaTestnet,
-        ],
-        projectId,
-        themeMode: "dark",
-        themeVariables: {
-          "--w3m-accent": "#8d36ff",
-          "--w3m-font-family": "DM Sans, sans-serif",
-          "--w3m-border-radius-master": "12px",
-        },
-        metadata: {
-          name: "Basin Season 2",
-          description: "Message-only wallet ownership verification.",
-          url: window.location.origin,
-          icons: [],
-        },
-        enableCoinbase: true,
-        experimental_preferUniversalLinks: true,
-        features: {
-          analytics: false,
-          email: false,
-          socials: [],
-          swaps: false,
-          onramp: false,
-        },
-      });
-      await appKit.ready();
-      walletButton = walletButtonModule.createAppKitWalletButton({ namespace: "eip155" });
-      appKit.subscribeAccount(({ address, isConnected }) => {
-        if (!isConnected && provider && activeNamespace === "eip155") {
-          clearConnection();
-          showToast("Wallet disconnected");
-        } else if (isConnected && address && !provider) {
-          const walletProvider = appKit.getWalletProvider("eip155");
-          if (!walletProvider) return;
-          provider = walletProvider;
-          activeNamespace = "eip155";
-          const chainId = appKit.getChainId();
-          const numericChainId = typeof chainId === "string"
-            ? Number.parseInt(chainId, chainId.startsWith("0x") ? 16 : 10)
-            : Number(chainId);
-          activeNetworkName = evmNetworkNames[numericChainId] || "";
-          sessionToken = "";
-          hideWalletPicker();
-          setStatus(address);
-          showAuth(address);
-          showToast(`Connected ${formatAddress(address)}${activeNetworkName ? ` on ${activeNetworkName}` : ""}.`);
-        } else if (isConnected && address && provider && selectedAddress &&
-                   address.toLowerCase() !== selectedAddress.toLowerCase()) {
-          sessionToken = "";
-          dashboardRequestId += 1;
-          showApiUnavailable("Account changed. Verify the new wallet to load its rewards.");
-          selectedAddress = address;
-          setStatus(address, `Wallet account changed to ${formatAddress(address)}. Verify ownership again.`);
-          showAuth(address);
-          showToast("Account changed. Verify the new wallet to continue.");
-        }
-      }, "eip155");
-      appKit.subscribeAccount(({ address, isConnected }) => {
-        if (!isConnected && provider && activeNamespace === "solana") {
-          clearConnection();
-          showToast("Solana wallet disconnected");
-        } else if (isConnected && address && !provider) {
-          const walletProvider = appKit.getWalletProvider("solana");
-          if (!walletProvider) return;
-          provider = walletProvider;
-          activeNamespace = "solana";
-          activeNetworkName = "Solana";
-          sessionToken = "";
-          hideWalletPicker();
-          setStatus(address);
-          showAuth(address);
-          showToast(`Connected ${formatAddress(address)} on Solana.`);
-        } else if (isConnected && address && provider && activeNamespace === "solana" &&
-                   selectedAddress && address !== selectedAddress) {
-          sessionToken = "";
-          selectedAddress = address;
-          setStatus(address, `Solana wallet account changed to ${formatAddress(address)}.`);
-          showAuth(address);
-          showToast("Solana account changed.");
-        }
-      }, "solana");
-      appKit.subscribeNetwork(({ chainId, caipNetwork }) => {
-        if (!provider) return;
-        const networkId = typeof chainId === "string"
-          ? Number.parseInt(chainId, chainId.startsWith("0x") ? 16 : 10)
-          : Number(chainId);
-        activeNetworkName = caipNetwork?.name ||
-          evmNetworkNames[networkId] ||
-          (String(caipNetwork?.caipNetworkId || "").startsWith("solana:")
-            ? "Solana"
-            : "");
-        if (activeNetworkName) {
-          showToast(`Network: ${activeNetworkName}`);
-        }
-      });
-      return { appKit };
-    }).catch((error) => {
-      walletKitPromise = null;
-      appKit = null;
-      walletButton = null;
-      walletButtonReadyPromise = null;
-      throw error;
+}
+
+function clearStoredSession() {
+  try {
+    localStorage.removeItem(SESSION_STORAGE_KEY);
+  } catch {
+    // Ignore storage restrictions in private browsing modes.
+  }
+}
+
+function detachProviderEvents() {
+  if (!providerCleanup) return;
+  try {
+    providerCleanup();
+  } catch {
+    // Listener removal on a disconnected provider is not an error worth surfacing.
+  }
+  providerCleanup = null;
+}
+
+function attachProviderEvents(instance) {
+  detachProviderEvents();
+  const onAccountsChanged = (accounts) => {
+    const next = Array.isArray(accounts) ? accounts[0] : accounts;
+    if (!next) {
+      detachProviderEvents();
+      clearConnection();
+      showToast("Wallet disconnected");
+      return;
+    }
+    if (selectedAddress && next.toLowerCase() === selectedAddress.toLowerCase()) return;
+    sessionToken = "";
+    dashboardRequestId += 1;
+    selectedAddress = next;
+    setStatus(next, `Wallet account changed to ${formatAddress(next)}. Verify ownership again.`);
+    showAuth(next);
+    showApiUnavailable("Account changed. Verify the new wallet to load its rewards.");
+    showToast("Account changed. Verify the new wallet to continue.");
+  };
+  const onChainChanged = (chainId) => {
+    const numeric = parseChainId(chainId);
+    const address = $("headerWallet").dataset.address || "";
+    activeNetworkName = chainName(numeric);
+    if (!address) return;
+    if (activeNetworkName) {
+      setStatus(address);
+      showToast(`Network: ${activeNetworkName}`);
+    } else {
+      setStatus(address, `Connected on unsupported network ${Number.isFinite(numeric) ? numeric : "unknown"}.`);
+      showToast("This wallet switched to an unsupported network.");
+    }
+  };
+  const onDisconnect = () => {
+    detachProviderEvents();
+    clearConnection();
+    showToast("Wallet disconnected");
+  };
+  instance.on?.("accountsChanged", onAccountsChanged);
+  instance.on?.("chainChanged", onChainChanged);
+  instance.on?.("disconnect", onDisconnect);
+  providerCleanup = () => {
+    instance.removeListener?.("accountsChanged", onAccountsChanged);
+    instance.removeListener?.("chainChanged", onChainChanged);
+    instance.removeListener?.("disconnect", onDisconnect);
+  };
+}
+
+function getSolanaProvider() {
+  if (window.phantom?.solana?.isPhantom) return window.phantom.solana;
+  if (window.solana?.isPhantom) return window.solana;
+  return null;
+}
+
+async function renderQrCode(uri, container) {
+  try {
+    const module = await import("qrcode");
+    const QRCode = module.default || module;
+    const dataUrl = await QRCode.toDataURL(uri, { margin: 1, width: 220 });
+    const image = document.createElement("img");
+    image.src = dataUrl;
+    image.width = 220;
+    image.height = 220;
+    image.alt = "WalletConnect connection QR code";
+    container.replaceChildren(image);
+  } catch {
+    container.remove();
+  }
+}
+
+function showHandoff(wallet, uri) {
+  modalMode = "handoff";
+  $("walletSearch").hidden = true;
+  $("modalCancel").textContent = "Cancel connection";
+  walletOptions.replaceChildren();
+
+  const isGeneric = wallet.id === WALLETCONNECT_ENTRY.id;
+  const deepLink = isGeneric || !mobile ? "" : buildWalletConnectDeepLink(wallet, uri);
+  const browserLink = isGeneric || !mobile || deepLink ? "" : buildWalletBrowserLink(wallet);
+  const openHref = deepLink || browserLink;
+
+  if (openHref) {
+    const openButton = makeWalletRow(wallet, {
+      label: `Open ${wallet.name}`,
+      action: "open",
     });
+    openButton.addEventListener("click", () => {
+      setModalStatus(`Opening ${wallet.name}. Approve the connection request there, then return to Basin.`);
+      window.location.href = openHref;
+    });
+    walletOptions.append(openButton);
+    setModalStatus(`Connection request ready. Open ${wallet.name} and approve it. If the app does not open, copy the link below.`);
+  } else if (mobile) {
+    setModalStatus(`Copy the connection link and paste it into ${wallet.name}.`);
+  } else {
+    setModalStatus(`Scan this QR code with ${isGeneric ? "your wallet" : wallet.name} to approve the connection.`);
   }
-  return walletKitPromise;
+
+  if (!mobile) {
+    const qrPanel = document.createElement("div");
+    qrPanel.className = "address-summary";
+    const caption = document.createElement("span");
+    caption.textContent = "Connection QR code";
+    const holder = document.createElement("div");
+    qrPanel.append(caption, holder);
+    walletOptions.append(qrPanel);
+    renderQrCode(uri, holder);
+  }
+
+  const copyButton = document.createElement("button");
+  copyButton.type = "button";
+  copyButton.className = "text-button";
+  copyButton.textContent = "Copy connection link";
+  copyButton.addEventListener("click", async () => {
+    try {
+      await navigator.clipboard.writeText(uri);
+      showToast("Connection link copied");
+    } catch {
+      showToast("Copy failed. Select the link manually and try again.");
+    }
+  });
+  walletOptions.append(copyButton);
+}
+
+function completeConnection(address, chainId, wallet) {
+  const numeric = parseChainId(chainId);
+  activeNetworkName = activeNamespace === "solana" ? "Solana" : chainName(numeric);
+  sessionToken = "";
+  hideWalletPicker();
+  resetWalletPicker();
+  setStatus(address);
+  showAuth(address);
+  if (activeNamespace === "eip155" && !activeNetworkName) {
+    $("connectionStatus").textContent =
+      `Connected: ${formatAddress(address)} on unsupported network ${Number.isFinite(numeric) ? numeric : "unknown"}`;
+    showToast("This wallet is on an unsupported network. Switch networks in your wallet.");
+  } else {
+    showToast(`Connected ${formatAddress(address)}${activeNetworkName ? ` on ${activeNetworkName}` : ""}.`);
+  }
+  if (wallet?.id) storeSession(address);
+}
+
+async function connectWithInjectedProvider(wallet, injected, attempt) {
+  const accounts = await injected.request({ method: "eth_requestAccounts" });
+  if (attempt !== connectionAttempt) return;
+  const address = Array.isArray(accounts) ? accounts[0] : "";
+  if (!/^0x[0-9a-fA-F]{40}$/.test(address || "")) {
+    throw new Error(`${wallet.name} did not return an account.`);
+  }
+  activeNamespace = "eip155";
+  provider = injected;
+  attachProviderEvents(injected);
+  const chainId = await injected.request({ method: "eth_chainId" }).catch(() => "0x1");
+  if (attempt !== connectionAttempt) return;
+  completeConnection(address, chainId, wallet);
+}
+
+async function connectWithSolanaProvider(wallet, attempt) {
+  const solana = getSolanaProvider();
+  if (!solana) throw new Error(`${wallet.name} does not expose a Solana provider in this browser.`);
+  const result = await solana.connect();
+  if (attempt !== connectionAttempt) return;
+  const address = result?.publicKey?.toString?.() || solana.publicKey?.toString?.() || "";
+  if (!address) throw new Error(`${wallet.name} did not return a Solana account.`);
+  activeNamespace = "solana";
+  provider = {
+    request: async ({ method }) => {
+      if (method === "solana_accounts") return [address];
+      throw new Error("This Solana wallet only supports account access in Basin.");
+    },
+    on: () => {},
+    removeListener: () => {},
+  };
+  solana.on?.("accountChanged", (publicKey) => {
+    if (!publicKey) {
+      clearConnection();
+      showToast("Wallet disconnected");
+      return;
+    }
+    const next = publicKey.toString();
+    if (selectedAddress === next) return;
+    selectedAddress = next;
+    sessionToken = "";
+    setStatus(next, `Solana wallet account changed to ${formatAddress(next)}.`);
+    showAuth(next);
+    showToast("Solana account changed.");
+  });
+  completeConnection(address, "solana", wallet);
+}
+
+async function connectWithWalletConnect(wallet, attempt) {
+  const instance = await getWalletConnectProvider();
+  if (attempt !== connectionAttempt) return;
+  provider = instance;
+  const uriPromise = waitForPairingUri(instance);
+  const approval = instance.connect({ chains: [1] });
+  approval.catch(() => {});
+  const outcome = await Promise.race([
+    uriPromise.then((uri) => ({ uri })),
+    approval.then(() => ({ uri: "" })),
+  ]);
+  if (attempt !== connectionAttempt) return;
+  if (outcome.uri) showHandoff(wallet, outcome.uri);
+  await approval;
+  if (attempt !== connectionAttempt) return;
+  activeNamespace = "eip155";
+  attachProviderEvents(instance);
+  const accounts = await instance.request({ method: "eth_accounts" });
+  const address = Array.isArray(accounts) ? accounts[0] : "";
+  if (!/^0x[0-9a-fA-F]{40}$/.test(address || "")) {
+    throw new Error(`${wallet.name} did not return an account.`);
+  }
+  completeConnection(address, instance.chainId ?? "0x1", wallet);
+}
+
+async function restoreWalletConnectSession() {
+  let stored = null;
+  try {
+    stored = JSON.parse(localStorage.getItem(SESSION_STORAGE_KEY) || "null");
+  } catch {
+    stored = null;
+  }
+  if (!stored?.address) return;
+  try {
+    const instance = await getWalletConnectProvider();
+    if (!instance.session) {
+      clearStoredSession();
+      return;
+    }
+    const accounts = await instance.request({ method: "eth_accounts" });
+    const address = Array.isArray(accounts) ? accounts[0] : "";
+    if (!/^0x[0-9a-fA-F]{40}$/.test(address || "")) {
+      clearStoredSession();
+      return;
+    }
+    activeNamespace = "eip155";
+    provider = instance;
+    attachProviderEvents(instance);
+    completeConnection(address, instance.chainId ?? "0x1", { id: "walletconnect" });
+  } catch {
+    clearStoredSession();
+  }
 }
 
 function buildMessage(address, nonce = "") {
@@ -326,41 +514,44 @@ function isCancelled(error) {
   return /cancel|modal closed/i.test(error?.message || "");
 }
 
-function connectionFailureMessage(error, wallet) {
-  if (isRejected(error)) return "Connection was rejected. No wallet was connected.";
-  if (isCancelled(error)) return "Connection was cancelled. No wallet was connected.";
-  const code = error?.code ?? error?.data?.originalError?.code;
-  if (code === 4901 || code === 4902 || /unsupported chain|chain not supported/i.test(error?.message || "")) {
-    return "This wallet is on an unsupported network. Switch to a supported network and try again.";
-  }
-  if (/timeout|timed out/i.test(error?.message || "")) {
-    return `The ${wallet.name} connection timed out. Check the wallet and try again.`;
-  }
-  if (/network|fetch|websocket|connection refused/i.test(error?.message || "")) {
-    return "The wallet connection service could not be reached. Check your network and try again.";
-  }
-  return error?.shortMessage || error?.message || `Could not start a ${wallet.name} connection. Check that the wallet is available and try again.`;
-}
-
 async function connectWallet(wallet) {
   if (connectionPending) return;
   connectionPending = true;
-  const row = [...walletOptions.querySelectorAll(".wallet-row")].find((item) => item.dataset.wallet === wallet.id);
-  if (row) row.disabled = true;
-  $("walletModalStatus").textContent = `Connecting to ${wallet.name} securely with Reown.`;
+  const attempt = ++connectionAttempt;
+  modalMode = "connecting";
+  $("walletSearch").hidden = true;
+  walletOptions.replaceChildren(makeWalletRow(wallet, { label: `Preparing ${wallet.name}…`, disabled: true }));
+  setModalStatus(`Preparing a secure ${wallet.name} connection…`);
 
   try {
-    await initializeWalletKit();
-    await waitForWalletButton();
-    hideWalletPicker();
-    await walletButton.connect(wallet.id);
+    if (wallet.id !== WALLETCONNECT_ENTRY.id) {
+      discoveredWallets = await discoverInjectedWallets({ timeout: 250 });
+      if (attempt !== connectionAttempt) return;
+      const injected = findInjectedProvider(wallet, discoveredWallets)?.provider;
+      if (injected) {
+        await connectWithInjectedProvider(wallet, injected, attempt);
+        return;
+      }
+      if (wallet.solana && getSolanaProvider()) {
+        await connectWithSolanaProvider(wallet, attempt);
+        return;
+      }
+      if (!wallet.mobile && !wallet.browser) {
+        throw new Error(`${wallet.name} was not detected in this browser. Install the wallet extension or open Basin inside the ${wallet.name} app.`);
+      }
+    }
+    await connectWithWalletConnect(wallet, attempt);
   } catch (error) {
-    const message = connectionFailureMessage(error, wallet);
-    $("walletModalStatus").textContent = message;
+    if (attempt !== connectionAttempt) return;
+    provider = null;
+    modalMode = "list";
+    $("walletSearch").hidden = false;
+    resetWalletPicker();
+    const message = walletConnectionError(error, wallet.name);
+    setModalStatus(message);
     showToast(message);
   } finally {
-    connectionPending = false;
-    if (row) row.disabled = false;
+    if (attempt === connectionAttempt) connectionPending = false;
   }
 }
 
@@ -746,7 +937,9 @@ function validateAddress(value) {
 }
 
 function clearConnection() {
+  detachProviderEvents();
   provider = null;
+  clearStoredSession();
   activeNamespace = "";
   activeNetworkName = "";
   selectedAddress = "";
@@ -766,7 +959,9 @@ function clearConnection() {
 async function disconnect() {
   if (!provider) return;
   try {
-    await appKit?.disconnect(activeNamespace || "eip155");
+    if (typeof provider.disconnect === "function") {
+      await provider.disconnect();
+    }
   } catch (error) {
     showToast(error?.message || "Wallet disconnection failed");
     return;
@@ -892,4 +1087,5 @@ document.querySelectorAll(".faq-question").forEach((button) => {
 
 if (apiConfigurationError) showApiUnavailable(apiConfigurationError);
 else if (!apiBaseUrl) showApiUnavailable("Rewards and eligibility are not yet connected to a Basin backend.");
+restoreWalletConnectSession();
 loadLeaderboard();

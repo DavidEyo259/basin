@@ -11,15 +11,12 @@
     "test:wallet": "node --env-file-if-exists=.env scripts/validate-wallet-config.mjs"
   },
   "dependencies": {
-    "@reown/appkit": "^2.0.1-0510677c4674c5d8481efb70f600cbf0b431a990.0",
-    "@reown/appkit-adapter-ethers": "^2.0.1-0510677c4674c5d8481efb70f600cbf0b431a990.0",
-    "@reown/appkit-adapter-solana": "^2.0.1-0510677c4674c5d8481efb70f600cbf0b431a990.0",
-    "@reown/appkit-wallet-button": "^2.0.1-0510677c4674c5d8481efb70f600cbf0b431a990.0",
-    "@solana/web3.js": "^1.98.4",
-    "ethers": "^6.17.0",
+    "@walletconnect/ethereum-provider": "^2.26.1",
+    "qrcode": "^1.5.4",
     "viem": "^2.43.3"
   },
   "devDependencies": {
+    "@playwright/test": "^1.65.2",
     "vite": "^7.2.2",
     "wrangler": "^4.170.0"
   }

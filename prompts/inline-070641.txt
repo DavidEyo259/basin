@@ -1,0 +1,10 @@
+RULES
+- First line of output: the file you will edit. Then edit it.
+- Never open with find, git status, or more than one file read.
+- The deliverable is a diff. Empty diff means the run failed.
+- Never offer an alternative. Do the asked thing.
+- If unsure, still make the edit. Explain after, not instead.
+- cd to the repo root before every command.
+
+TASK
+Fix the wallet row tap. If window.ethereum exists call eth_requestAccounts directly and never navigate. Only when window.ethereum is absent deep-link with encodeURIComponent. MetaMask https://metamask.app.link/dapp/ENC, Trust https://link.trustwallet.com/open_url?coin_id=60&url=ENC. Other rows call directly.

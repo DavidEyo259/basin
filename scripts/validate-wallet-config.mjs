@@ -9,6 +9,7 @@ if (!/^[\da-f]{32}$/i.test(projectId)) {
 
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const app = fs.readFileSync(path.join(root, "src/app.js"), "utf8");
+const html = fs.readFileSync(path.join(root, "index.html"), "utf8");
 const viteConfig = fs.readFileSync(path.join(root, "vite.config.js"), "utf8");
 const wrangler = fs.existsSync(path.join(root, "wrangler.toml"))
   ? fs.readFileSync(path.join(root, "wrangler.toml"), "utf8")
@@ -30,6 +31,25 @@ if (!app.includes("EthersAdapter") || !app.includes("SolanaAdapter")) {
 }
 if (!app.includes("enableCoinbase: true")) {
   throw new Error("Coinbase Wallet must remain enabled in AppKit configuration.");
+}
+const requiredMobileFlow = [
+  "appKit.prefetchWalletConnectUri()",
+  'appKit.connectWallet(wallet, "eip155")',
+  'snapshot?.wcUri?.startsWith("wc:")',
+  "navigator.clipboard.writeText(uri)",
+  'window.addEventListener("pageshow", refreshConnectedAccount)',
+  '$("walletOpen").addEventListener("click", launchSelectedMobileWallet)',
+  '$("walletCopyLink").addEventListener("click", copyWalletConnectUri)',
+];
+for (const integration of requiredMobileFlow) {
+  if (!app.includes(integration)) {
+    throw new Error(`Missing Reown mobile wallet flow integration: ${integration}`);
+  }
+}
+for (const control of ['id="walletOpen"', 'id="walletCopyLink"']) {
+  if (!html.includes(control)) {
+    throw new Error(`Missing mobile wallet fallback control: ${control}`);
+  }
 }
 if (!viteConfig.includes("VITE_REOWN_PROJECT_ID") || !wrangler.includes("VITE_REOWN_PROJECT_ID")) {
   throw new Error("The Reown Project ID must be configured in Vite and Cloudflare build configuration.");

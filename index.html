@@ -330,6 +330,12 @@
         </div>
         <input class="wallet-search" id="walletSearch" type="search" placeholder="Search wallets" aria-label="Search wallets" />
         <div class="wallet-options" id="walletOptions"></div>
+        <button class="primary-button" id="walletOpen" type="button" hidden>
+          <span class="wallet-icon" aria-hidden="true">↗</span>
+          <span id="walletOpenLabel">Open wallet</span>
+          <span class="button-arrow" aria-hidden="true">→</span>
+        </button>
+        <button class="text-button" id="walletCopyLink" type="button" hidden>Copy connection link</button>
         <p class="modal-status" id="walletModalStatus" role="status" aria-live="polite"></p>
         <button class="text-button" id="modalCancel" type="button">Cancel</button>
       </section>

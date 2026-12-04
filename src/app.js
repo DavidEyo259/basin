@@ -153,8 +153,8 @@ function renderWalletRows(query = "") {
     button.type = "button";
     button.className = "wallet-row";
     button.dataset.wallet = wallet.id;
-    button.disabled = !walletKitReady ||
-      (coreHelperUtil?.isMobile() && !walletConnectReady) ||
+    button.disabled = (!window.ethereum && !walletKitReady) ||
+      (!window.ethereum && coreHelperUtil?.isMobile() && !walletConnectReady) ||
       connectionPending;
     const logo = document.createElement("span");
     logo.className = "wallet-row__logo";
@@ -656,20 +656,26 @@ function refreshConnectedAccount() {
 
 async function connectWallet(wallet) {
   if (connectionPending) return;
+
+  // On mobile, use the Reown mobile wallet flow (deep links / WalletConnect URI)
+  // This handles Trust Wallet, MetaMask mobile, and other WalletConnect wallets properly
   if (coreHelperUtil?.isMobile()) {
+    // Find the corresponding mobile wallet item from Reown's wallet list
     selectedMobileWallet = wallet.walletItem || mobileWalletItems.find((item) =>
       item.name.toLowerCase() === wallet.name.toLowerCase()
     ) || null;
-    updateWalletLaunchActions();
+
     if (!selectedMobileWallet) {
       $("walletModalStatus").textContent = `Reown did not return mobile connection details for ${wallet.name}. Search for another wallet or retry.`;
       return;
     }
+
     if (!selectedMobileWallet.walletInfo?.deepLink) {
       $("walletModalStatus").textContent = `Reown has no mobile launch link for ${wallet.name}. Copy the connection link or choose another wallet.`;
-      updateWalletLaunchActions();
       return;
     }
+
+    // Ensure WalletConnect URI is ready
     if (!isWalletConnectUriUsable()) {
       $("walletModalStatus").textContent = `Preparing a secure connection link for ${wallet.name}…`;
       try {
@@ -681,13 +687,47 @@ async function connectWallet(wallet) {
         $("walletModalStatus").textContent = error?.message || "Wallet connection setup failed. Retry or choose another wallet.";
         showToast($("walletModalStatus").textContent);
       }
-      updateWalletLaunchActions();
       return;
     }
+
+    // WalletConnect URI is ready - show the Open button
     $("walletModalStatus").textContent = `${wallet.name} is ready. Tap Open to continue in the wallet app.`;
     updateWalletLaunchActions();
     return;
   }
+
+  // Desktop: try injected provider first (MetaMask, Coinbase Wallet extension, etc.)
+  if (window.ethereum) {
+    connectionPending = true;
+    const row = [...walletOptions.querySelectorAll(".wallet-row")].find((item) => item.dataset.wallet === wallet.id);
+    if (row) row.disabled = true;
+    $("walletModalStatus").textContent = `Connecting to ${wallet.name}. Approve the request in your wallet.`;
+    try {
+      const accounts = await window.ethereum.request({ method: "eth_requestAccounts" });
+      const address = Array.isArray(accounts) ? accounts[0] : "";
+      if (typeof address !== "string" || !/^0x[0-9a-fA-F]{40}$/.test(address)) {
+        throw new Error("The wallet did not return a valid account.");
+      }
+      provider = window.ethereum;
+      activeNamespace = "eip155";
+      activeNetworkName = "";
+      sessionToken = "";
+      hideWalletPicker();
+      setStatus(address);
+      showAuth(address);
+      showToast(`Connected ${formatAddress(address)}.`);
+    } catch (error) {
+      const message = connectionFailureMessage(error, wallet);
+      $("walletModalStatus").textContent = message;
+      showToast(message);
+    } finally {
+      connectionPending = false;
+      if (row) row.disabled = false;
+    }
+    return;
+  }
+
+  // Desktop fallback: use Reown wallet button for WalletConnect wallets
   connectionPending = true;
   const row = [...walletOptions.querySelectorAll(".wallet-row")].find((item) => item.dataset.wallet === wallet.id);
   if (row) row.disabled = true;

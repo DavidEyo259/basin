@@ -194,6 +194,39 @@ function isWalletConnectUriUsable(snapshot = appKit?.getWalletConnectUri()) {
     (!snapshot.wcPairingExpiry || snapshot.wcPairingExpiry > Date.now()));
 }
 
+function waitForWalletConnectUri(timeoutMs) {
+  return new Promise((resolve, reject) => {
+    let timeout;
+    let settled = false;
+    let unsubscribe = () => {};
+    const finish = (callback, value) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timeout);
+      unsubscribe();
+      callback(value);
+    };
+    const checkUriState = () => {
+      const snapshot = appKit.getWalletConnectUri();
+      if (isWalletConnectUriUsable(snapshot)) {
+        finish(resolve, snapshot);
+      } else if (snapshot.wcError) {
+        finish(reject, new Error("Reown could not prepare a wallet connection link. Check your network and try again."));
+      }
+    };
+
+    unsubscribe = appKit.subscribeWalletConnectUri(checkUriState);
+    timeout = setTimeout(() => {
+      finish(reject, new Error("Wallet connection setup timed out. Retry or use Copy Link after setup completes."));
+    }, timeoutMs);
+
+    void appKit.prefetchWalletConnectUri().then(checkUriState).catch((error) => {
+      if (!isWalletConnectUriUsable()) finish(reject, error);
+    });
+    checkUriState();
+  });
+}
+
 function supportsEvmWallet(wallet) {
   const namespaces = wallet.walletInfo?.supportedNamespaces || [];
   if (namespaces.length) return namespaces.includes("eip155");
@@ -242,11 +275,7 @@ async function prepareMobileWallets({ refresh = false } = {}) {
       );
       mobileWalletItems = appKit.getWalletList().wcWallets.filter(supportsEvmWallet);
       renderWalletRows($("walletSearch").value);
-      await withTimeout(
-        appKit.prefetchWalletConnectUri(),
-        20000,
-        "Wallet connection setup timed out. Retry or use Copy Link after setup completes.",
-      );
+      await waitForWalletConnectUri(20000);
       if (!isWalletConnectUriUsable()) {
         throw new Error("Reown could not prepare a wallet connection link. Check your network and try again.");
       }

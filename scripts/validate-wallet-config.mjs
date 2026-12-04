@@ -34,6 +34,7 @@ if (!app.includes("enableCoinbase: true")) {
 }
 const requiredMobileFlow = [
   "appKit.prefetchWalletConnectUri()",
+  "appKit.subscribeWalletConnectUri(checkUriState)",
   'appKit.connectWallet(wallet, "eip155")',
   'snapshot?.wcUri?.startsWith("wc:")',
   "navigator.clipboard.writeText(uri)",

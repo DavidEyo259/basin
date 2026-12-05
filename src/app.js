@@ -332,6 +332,23 @@ function showHandoff(wallet, uri) {
     });
     walletOptions.append(openButton);
     setModalStatus(`Connection request ready. Open ${wallet.name} and approve it. If the app does not open, copy the link below.`);
+
+    if (mobile && wallet.browser) {
+      // A WalletConnect deep link only finishes if the relay handshake completes while the
+      // browser tab is backgrounded, which is where phones give up. Opening Basin inside the
+      // wallet's own browser exposes an injected provider, so the connection needs no relay
+      // pairing at all. Keep both actions so one of them always works.
+      const browserButton = makeWalletRow(wallet, {
+        label: `Open in ${wallet.name} browser`,
+        action: "browser",
+        href: buildWalletBrowserLink(wallet),
+        target: "_blank",
+      });
+      browserButton.addEventListener("click", () => {
+        setModalStatus(`Opening Basin inside ${wallet.name}. Connect there — no approval handshake needed.`);
+      });
+      walletOptions.append(browserButton);
+    }
   } else if (mobile) {
     setModalStatus(`Copy the connection link and paste it into ${wallet.name}.`);
   } else {

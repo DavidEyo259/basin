@@ -17,6 +17,7 @@ export const WALLET_CATALOG = [
     short: "T",
     rdns: "com.trustwallet.app",
     injectedFlags: ["isTrust", "isTrustWallet"],
+    inAppBrowser: /Trust\/|TrustWallet/i,
     mobile: { native: "trust://", universal: "https://link.trustwallet.com" },
     browser: (url) => `https://link.trustwallet.com/open_url?coin_id=60&url=${encodeURIComponent(url)}`,
   },
@@ -26,6 +27,7 @@ export const WALLET_CATALOG = [
     short: "M",
     rdns: "io.metamask",
     injectedFlags: ["isMetaMask"],
+    inAppBrowser: /MetaMask\/|MetaMaskMobile/i,
     mobile: { native: "metamask://", universal: "https://metamask.app.link" },
     browser: (url) => `https://metamask.app.link/dapp/${url.replace(/^https?:\/\//, "")}`,
   },
@@ -35,6 +37,7 @@ export const WALLET_CATALOG = [
     short: "C",
     rdns: "com.coinbase.wallet",
     injectedFlags: ["isCoinbaseWallet"],
+    inAppBrowser: /CoinbaseWallet/i,
     browser: (url) => `https://go.cb-w.com/dapp?cb_url=${encodeURIComponent(url)}`,
   },
   {
@@ -43,6 +46,7 @@ export const WALLET_CATALOG = [
     short: "O",
     rdns: "com.okex.wallet",
     injectedFlags: ["isOkxWallet", "okxwallet"],
+    inAppBrowser: /OKApp|OKX\//i,
     browser: (url) =>
       `https://web3.okx.com/download?deeplink=${encodeURIComponent(
         `okx://wallet/dapp/url?dappUrl=${encodeURIComponent(url)}`,
@@ -54,6 +58,7 @@ export const WALLET_CATALOG = [
     short: "R",
     rdns: "io.rabby",
     injectedFlags: ["isRabby"],
+    inAppBrowser: /Rabby\//i,
     mobile: { native: "rabby://" },
   },
   {
@@ -62,6 +67,7 @@ export const WALLET_CATALOG = [
     short: "R",
     rdns: "me.rainbow",
     injectedFlags: ["isRainbow"],
+    inAppBrowser: /Rainbow\//i,
     mobile: { native: "rainbow://", universal: "https://rnbwapp.com" },
   },
   {
@@ -70,6 +76,7 @@ export const WALLET_CATALOG = [
     short: "B",
     rdns: "com.binance.wallet",
     injectedFlags: ["isBinance"],
+    inAppBrowser: /Binance\/|BNC\//i,
     mobile: { native: "bnc://app.binance.com/cedefi", universal: "https://app.binance.com/cedefi" },
   },
   {
@@ -77,6 +84,7 @@ export const WALLET_CATALOG = [
     name: "SafePal",
     short: "S",
     injectedFlags: ["isSafePal"],
+    inAppBrowser: /SafePal\//i,
     mobile: { native: "safepalwallet://", universal: "https://link.safepal.io" },
   },
   {
@@ -85,6 +93,7 @@ export const WALLET_CATALOG = [
     short: "P",
     rdns: "app.phantom",
     injectedFlags: ["isPhantom"],
+    inAppBrowser: /Phantom\//i,
     solana: true,
   },
   {
@@ -93,6 +102,7 @@ export const WALLET_CATALOG = [
     short: "B",
     rdns: "com.brave.wallet",
     injectedFlags: ["isBraveWallet"],
+    inAppBrowser: /Brave\//i,
   },
 ];
 
@@ -213,11 +223,32 @@ export function waitForPairingUri(provider, { timeout = 20000 } = {}) {
   });
 }
 
+/**
+ * True only inside the selected wallet's own in-app browser. Any other injected
+ * provider belongs to a different wallet, so it must not answer for this one.
+ */
+export function isWalletInAppBrowser(wallet) {
+  if (!wallet?.inAppBrowser) return false;
+  const userAgent = typeof navigator === "undefined" ? "" : navigator.userAgent || "";
+  return wallet.inAppBrowser.test(userAgent);
+}
+
+function joinDeepLink(base, path) {
+  // Custom schemes such as `rabby://` must keep their `//` authority separator.
+  if (/^[a-z][a-z0-9+.-]*:\/\/$/i.test(base)) return `${base}${path}`;
+  return `${base.replace(/\/+$/, "")}/${path}`;
+}
+
+/**
+ * WalletConnect deep link for a wallet. Universal links are preferred because they
+ * fall back to the store when the app is missing; wallets that only document a
+ * custom scheme still get a working link.
+ */
 export function buildWalletConnectDeepLink(wallet, uri, { universal = true } = {}) {
   const encoded = encodeURIComponent(uri);
-  const base = universal ? wallet?.mobile?.universal : wallet?.mobile?.native;
+  const base = (universal ? wallet?.mobile?.universal : "") || wallet?.mobile?.native;
   if (!base) return "";
-  return `${base.replace(/\/+$/, "")}/wc?uri=${encoded}`;
+  return joinDeepLink(base, `wc?uri=${encoded}`);
 }
 
 export function buildWalletBrowserLink(wallet, pageUrl = window.location.href) {

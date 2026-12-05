@@ -2,20 +2,24 @@ FROM node:26-alpine AS build
 RUN apk upgrade --no-cache
 WORKDIR /app
 COPY package*.json ./
-RUN npm install
+RUN npm install --no-audit --no-fund
 COPY . .
-# The build needs dev dependencies; they are removed before the copy below.
-RUN npm run build && npm prune --omit=dev
+RUN npm run build
+
 FROM node:26-alpine
 # The date keys the build cache so this layer installs today's OS fixes; AppJet keeps it current on deploy.
 RUN echo "os-refresh 2026-12-05" && apk upgrade --no-cache
 WORKDIR /app
-COPY --from=build /app ./
 ENV NODE_ENV=production
 ENV PORT=3000
-EXPOSE 3000
-# IMPORTANT: your server MUST listen on 0.0.0.0 and process.env.PORT.
+# Only the built assets and the dependency-free static server ship at runtime:
+# the wallet SDK is a build-time input, so its dev/prod dependency tree (and any
+# transitive advisory inside it) never reaches the running image.
+COPY --from=build /app/dist ./dist
+COPY --from=build /app/server.js ./server.js
+COPY --from=build /app/package.json ./package.json
 RUN mkdir -p /app /home/appjet && chown -R 10001:10001 /app /home/appjet
 ENV HOME=/home/appjet
 USER 10001:10001
-CMD ["node","server.js"]
+EXPOSE 3000
+CMD ["node", "server.js"]

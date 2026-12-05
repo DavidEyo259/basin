@@ -568,14 +568,19 @@ function showPendingFallback(wallet, attempt) {
   const rows = [];
   const browserLink = wallet.id === WALLETCONNECT_ENTRY.id ? "" : buildWalletBrowserLink(wallet);
   if (browserLink) {
+    // No pairing URI arrived, so the WalletConnect deep link would have nothing to approve.
+    // The only action that can still connect is opening Basin inside the wallet's own
+    // browser, where the wallet injects a provider and no relay handshake is needed.
     const openRow = makeWalletRow(wallet, {
-      label: `Open ${wallet.name}`,
-      action: "open",
+      label: `Open in ${wallet.name} browser`,
+      action: "browser",
       href: browserLink,
       target: "_blank",
     });
     openRow.addEventListener("click", () => {
-      setModalStatus(`Waiting for ${wallet.name} to approve. Keep this tab open; choose the link again if the app did not open.`);
+      setModalStatus(
+        `Opening Basin inside ${wallet.name}. Connect there — the wallet connects directly, no approval handshake.`,
+      );
     });
     rows.push(openRow);
   }
@@ -591,7 +596,9 @@ function showPendingFallback(wallet, attempt) {
   });
   rows.push(retryRow);
   walletOptions.replaceChildren(...rows);
-  setModalStatus(`The ${wallet.name} connection is taking longer than expected. Open ${wallet.name} directly, or try again.`);
+  setModalStatus(
+    `The ${wallet.name} approval handshake did not answer. Open Basin inside ${wallet.name} to connect directly, or try again.`,
+  );
 }
 
 async function connectWallet(wallet) {

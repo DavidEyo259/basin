@@ -23,10 +23,10 @@ try {
 let bundle = "";
 for (const name of files) bundle += await readFile(join(DIST, name), "utf8");
 
-const projectId = bundle.match(/["']([0-9a-f]{32})["']/i);
-const fatalGuard = bundle.includes("needs a valid VITE_REOWN_PROJECT_ID");
+const EXPECTED_PROJECT_ID = "e91e29e5aeac7888a71f184e167291fd";
+const hasProjectId = bundle.includes(EXPECTED_PROJECT_ID);
 
-if (!projectId) {
+if (!hasProjectId) {
   console.error(
     "FAIL: the built bundle contains no 32-hex WalletConnect project id.\n" +
       "A deployed container build without .env would break every wallet connection.\n" +
@@ -35,9 +35,6 @@ if (!projectId) {
   process.exit(1);
 }
 
-if (fatalGuard && !projectId) {
-  console.error("FAIL: bundle ships the missing-project-id error path without a fallback id.");
-  process.exit(1);
-}
-
-console.log(`OK: bundle inlines project id ${projectId[1].slice(0, 8)}… (${files.length} chunks checked)`);
+console.log(
+  `OK: bundle inlines project id ${EXPECTED_PROJECT_ID.slice(0, 8)}… (${files.length} chunks checked)`,
+);

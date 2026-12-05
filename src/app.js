@@ -537,6 +537,42 @@ function isCancelled(error) {
   return /cancel|modal closed/i.test(error?.message || "");
 }
 
+// If the pairing URI does not arrive quickly (relay or attestation requests can be
+// blocked on some networks), replace the disabled "Preparing…" row with real actions
+// so the modal is never a dead end.
+function showPendingFallback(wallet, attempt) {
+  if (attempt !== connectionAttempt || modalMode !== "connecting") return;
+  modalMode = "handoff";
+  $("modalCancel").textContent = "Cancel connection";
+  const rows = [];
+  const browserLink = wallet.id === WALLETCONNECT_ENTRY.id ? "" : buildWalletBrowserLink(wallet);
+  if (browserLink) {
+    const openRow = makeWalletRow(wallet, {
+      label: `Open ${wallet.name}`,
+      action: "open",
+      href: browserLink,
+      target: "_blank",
+    });
+    openRow.addEventListener("click", () => {
+      setModalStatus(`Waiting for ${wallet.name} to approve. Keep this tab open; choose the link again if the app did not open.`);
+    });
+    rows.push(openRow);
+  }
+  const retryRow = document.createElement("button");
+  retryRow.type = "button";
+  retryRow.className = "wallet-row";
+  retryRow.dataset.action = "retry";
+  retryRow.textContent = "Try again";
+  retryRow.addEventListener("click", () => {
+    connectionPending = false;
+    connectionAttempt += 1;
+    connectWallet(wallet);
+  });
+  rows.push(retryRow);
+  walletOptions.replaceChildren(...rows);
+  setModalStatus(`The ${wallet.name} connection is taking longer than expected. Open ${wallet.name} directly, or try again.`);
+}
+
 async function connectWallet(wallet) {
   if (connectionPending) return;
   connectionPending = true;
@@ -545,6 +581,7 @@ async function connectWallet(wallet) {
   $("walletSearch").hidden = true;
   walletOptions.replaceChildren(makeWalletRow(wallet, { label: `Preparing ${wallet.name}…`, disabled: true }));
   setModalStatus(`Preparing a secure ${wallet.name} connection…`);
+  const pendingFallback = setTimeout(() => showPendingFallback(wallet, attempt), 5000);
 
   try {
     if (wallet.id !== WALLETCONNECT_ENTRY.id) {
@@ -581,6 +618,7 @@ async function connectWallet(wallet) {
     setModalStatus(message);
     showToast(message);
   } finally {
+    clearTimeout(pendingFallback);
     if (attempt === connectionAttempt) connectionPending = false;
   }
 }

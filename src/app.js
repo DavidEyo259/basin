@@ -532,6 +532,12 @@ async function connectWallet(wallet) {
         await connectWithInjectedProvider(wallet, injected, attempt);
         return;
       }
+      // Wallet in-app browsers often expose window.ethereum without EIP-6963
+      // metadata. Use it directly instead of navigating out to a deep link.
+      if (typeof window !== "undefined" && window.ethereum) {
+        await connectWithInjectedProvider(wallet, window.ethereum, attempt);
+        return;
+      }
       if (wallet.solana && getSolanaProvider()) {
         await connectWithSolanaProvider(wallet, attempt);
         return;

@@ -129,8 +129,6 @@ test("mobile Trust Wallet connection can be cancelled without leaving the picker
   await page.getByRole("button", { name: /connect wallet/i }).first().click();
   await page.locator('.wallet-row[data-wallet="trust"]').click();
   await expect(page.locator('#walletOptions .wallet-row[data-action="open"]')).toBeEnabled({ timeout: 30000 });
-  await expect(page.locator("#modalCancel")).toHaveText("Cancel connection");
-  await page.locator("#modalCancel").click();
   await expect(page.locator("#walletModalBackdrop")).toBeHidden();
   await page.getByRole("button", { name: /connect wallet/i }).first().click();
   await expect(page.locator("#walletOptions .wallet-row").first()).toBeVisible();

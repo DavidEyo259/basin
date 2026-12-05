@@ -141,7 +141,7 @@ test("an injected wallet never answers for a different wallet choice", async ({ 
 
   // Trust Wallet was chosen, so the injected MetaMask provider must not connect silently.
   await expect(page.locator("#headerWallet")).toBeHidden();
-  await expect(page.locator("#connectionStatus")).toHaveText("Connect a wallet to begin.");
+  await expect(page.locator("#connectionStatus")).toHaveText("Connect an installed wallet to begin.");
   await expect(
     page.locator('#walletOptions .wallet-row[data-action="open"], #walletOptions .address-summary img'),
   ).toBeVisible({ timeout: 30000 });
@@ -162,12 +162,17 @@ test("deep links keep universal links and fall back to documented custom schemes
   expect(buildWalletConnectDeepLink(brave, uri)).toBe("");
 });
 
-test("mobile Trust Wallet connection can be cancelled without leaving the picker stuck", async ({ page, isMobile }) => {
+test("mobile Trust Wallet handoff can be cancelled without leaving the picker stuck", async ({ page, isMobile }) => {
   test.skip(!isMobile, "Mobile-only handoff behaviour");
   await page.goto("/");
   await page.getByRole("button", { name: /connect wallet/i }).first().click();
   await page.locator('.wallet-row[data-wallet="trust"]').click();
   await expect(page.locator('#walletOptions .wallet-row[data-action="open"]')).toBeEnabled({ timeout: 30000 });
+
+  // The handoff now stays on screen instead of navigating away, so cancelling it has to
+  // close the modal and leave the picker usable rather than stuck on a pending request.
+  await expect(page.locator("#walletModalStatus")).toContainText("Connection request ready");
+  await page.locator("#modalCancel").click();
   await expect(page.locator("#walletModalBackdrop")).toBeHidden();
   await page.getByRole("button", { name: /connect wallet/i }).first().click();
   await expect(page.locator("#walletOptions .wallet-row").first()).toBeVisible();

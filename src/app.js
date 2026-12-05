@@ -8,6 +8,7 @@ import {
   discoverInjectedWallets,
   findInjectedProvider,
   isMobileEnvironment,
+  isWalletInAppBrowser,
   parseChainId,
   waitForPairingUri,
   walletConnectionError,
@@ -132,13 +133,22 @@ function cancelActiveConnection() {
   setModalStatus("Choose a wallet to connect securely.");
 }
 
-function makeWalletRow(wallet, { detected = false, label = "", disabled = false, action = "select" } = {}) {
-  const button = document.createElement("button");
-  button.type = "button";
+function makeWalletRow(wallet, { detected = false, label = "", disabled = false, action = "select", href = "", target = "" } = {}) {
+  const button = document.createElement(href ? "a" : "button");
+  if (href) {
+    // A real link keeps the deep-link navigation a user gesture the browser can honour.
+    button.href = href;
+    if (target) {
+      button.target = target;
+      button.rel = "noopener noreferrer";
+    }
+  } else {
+    button.type = "button";
+    button.disabled = disabled;
+  }
   button.className = "wallet-row";
   button.dataset.wallet = wallet.id;
   button.dataset.action = action;
-  button.disabled = disabled;
   const logo = document.createElement("span");
   logo.className = "wallet-row__logo";
   logo.setAttribute("aria-hidden", "true");
@@ -305,13 +315,16 @@ function showHandoff(wallet, uri) {
   const openHref = deepLink || browserLink;
 
   if (openHref) {
+    // Open the wallet in its own tab. Navigating this tab to the deep link unloads the
+    // page, which tears down the live WalletConnect relay and drops the pending pairing.
     const openButton = makeWalletRow(wallet, {
       label: `Open ${wallet.name}`,
       action: "open",
+      href: openHref,
+      target: "_blank",
     });
     openButton.addEventListener("click", () => {
-      setModalStatus(`Opening ${wallet.name}. Approve the connection request there, then return to Basin.`);
-      window.location.href = openHref;
+      setModalStatus(`Waiting for ${wallet.name} to approve. Keep this tab open; choose the link again if the app did not open.`);
     });
     walletOptions.append(openButton);
     setModalStatus(`Connection request ready. Open ${wallet.name} and approve it. If the app does not open, copy the link below.`);
@@ -438,6 +451,14 @@ async function connectWithWalletConnect(wallet, attempt) {
   completeConnection(address, instance.chainId ?? "0x1", wallet);
 }
 
+function hasWalletConnectStorage() {
+  try {
+    return Object.keys(localStorage).some((key) => key.startsWith("wc@"));
+  } catch {
+    return false;
+  }
+}
+
 async function restoreWalletConnectSession() {
   let stored = null;
   try {
@@ -445,7 +466,9 @@ async function restoreWalletConnectSession() {
   } catch {
     stored = null;
   }
-  if (!stored?.address) return;
+  // A wallet approval performed in another tab or app can come back as a fresh page
+  // load. Restore that live session even when no address was stored yet.
+  if (!stored?.address && !hasWalletConnectStorage()) return;
   try {
     const instance = await getWalletConnectProvider();
     if (!instance.session) {
@@ -533,8 +556,9 @@ async function connectWallet(wallet) {
         return;
       }
       // Wallet in-app browsers often expose window.ethereum without EIP-6963
-      // metadata. Use it directly instead of navigating out to a deep link.
-      if (typeof window !== "undefined" && window.ethereum) {
+      // metadata. Only that wallet's own browser may answer for it; another
+      // injected wallet must not silently connect instead of the chosen one.
+      if (typeof window !== "undefined" && window.ethereum && isWalletInAppBrowser(wallet)) {
         await connectWithInjectedProvider(wallet, window.ethereum, attempt);
         return;
       }

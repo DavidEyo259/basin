@@ -12,6 +12,15 @@ export default defineConfig(({ mode }) => {
   }
 
   return {
+    server: {
+      // Bind IPv4 explicitly so the dev server and Playwright's health check agree.
+      host: "127.0.0.1",
+      port: 4173,
+    },
+    preview: {
+      host: "127.0.0.1",
+      port: 4173,
+    },
     define: {
       "import.meta.env.VITE_REOWN_PROJECT_ID": JSON.stringify(projectId),
     },

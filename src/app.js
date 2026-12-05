@@ -30,7 +30,11 @@ let wcProviderPromise = null;
 let modalMode = "list";
 const verifyingTasks = new Set();
 const apiBaseUrl = (import.meta.env.VITE_API_BASE_URL || "").trim().replace(/\/+$/, "");
-const projectId = (import.meta.env.VITE_REOWN_PROJECT_ID || "").trim();
+// Public WalletConnect/Reown project id. It ships inside the client bundle by design
+// (it is not a secret), and the fallback keeps deployed builds working when the build
+// environment has no VITE_REOWN_PROJECT_ID, e.g. a container build with no .env file.
+const DEFAULT_PROJECT_ID = "e91e29e5aeac7888a71f184e167291fd";
+const projectId = (import.meta.env.VITE_REOWN_PROJECT_ID || DEFAULT_PROJECT_ID).trim();
 let parsedApiUrl = null;
 try {
   if (apiBaseUrl) parsedApiUrl = new URL(apiBaseUrl, window.location.origin);
